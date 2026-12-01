@@ -91,6 +91,8 @@ details.paste textarea{margin-top:8px;min-height:110px;font-size:13px}
 .sug{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1.5px solid var(--ink);border-radius:8px;background:var(--card);margin-bottom:6px;font-size:13px;line-height:1.4}
 .sug span{flex:1;min-width:0}
 .sug button{flex:none;padding:4px 9px;font-size:12px}
+.sw{width:22px;height:22px;border-radius:6px;border:2px solid var(--ink);flex:none}
+.row select.csel{flex:1}
 .hide{display:none!important}
 @media (max-width:860px){main{grid-template-columns:1fr;height:auto;padding:14px;gap:14px}header .brands{display:none}.stage{order:-1;padding:18px;min-height:0}.stage .spark{display:none}}
 </style>
@@ -159,11 +161,21 @@ html.locked body>*:not(#gate){visibility:hidden}
 羅伯派汀森搶下天價片酬獲青睞</textarea>
     <div class="row"><label>字級</label><input type="range" id="fs" min="70" max="130" value="100"><output id="fsV">100%</output></div>
     <div class="row"><label>上下位置</label><input type="range" id="ty" min="-400" max="200" value="0"><output id="tyV">0</output></div>
-    <div class="row"><label>第一行色塊</label><input type="checkbox" id="bar"><input type="color" id="barColor" value="#ffd522"><button class="ghost" id="barReset" type="button" style="margin-left:auto;font-size:12px;padding:4px 10px">色塊還原</button></div>
+    <div class="row classicCtl"><label>第一行色塊</label><input type="checkbox" id="bar"><input type="color" id="barColor" value="#ffd522"><button class="ghost" id="barReset" type="button" style="margin-left:auto;font-size:12px;padding:4px 10px">色塊還原</button></div>
     <div class="row barCtl"><label>色塊寬度</label><input type="range" id="bw" min="-80" max="200" value="0"><output id="bwV">0</output></div>
     <div class="row barCtl"><label>色塊高度</label><input type="range" id="bh" min="30" max="250" value="100"><output id="bhV">100%</output></div>
     <div class="row barCtl"><label>色塊上下</label><input type="range" id="bdy" min="-80" max="80" value="0"><output id="bdyV">0</output></div>
-    <div class="row"><label>文字陰影</label><input type="checkbox" id="shadow" checked></div>
+    <div class="row classicCtl"><label>文字陰影</label><input type="checkbox" id="shadow" checked></div>
+    <div id="reelsCtl" class="hide">
+      <div class="row"><label>字體</label><select id="rFont"><option value="mantou">饅頭黑體（預設）</option><option value="serif">思源宋體 超粗</option><option value="zev">宙黑體</option></select></div>
+      <div class="row"><label>每行等寬</label><input type="checkbox" id="rEq"><span class="hint" style="margin:0">短的行自動放大到和最長一行一樣寬</span></div>
+      <div class="row"><label>快速配色</label><span class="btns"><button class="ghost" type="button" data-preset="橘,黑,紅">橘黑紅</button><button class="ghost" type="button" data-preset="淺藍,米,紅">藍米</button><button class="ghost" type="button" data-preset="紅,黑,橘">紅黑橘</button></span></div>
+      <div class="row"><label>第 1 行顏色</label><select id="rc1" class="csel"></select><span class="sw" id="rc1S"></span></div>
+      <div class="row"><label>第 2 行顏色</label><select id="rc2" class="csel"></select><span class="sw" id="rc2S"></span></div>
+      <div class="row"><label>第 3 行顏色</label><select id="rc3" class="csel"></select><span class="sw" id="rc3S"></span></div>
+      <div class="row"><label>重點字顏色</label><select id="rHi" class="csel"></select><span class="sw" id="rHiS"></span></div>
+      <div class="hint">最多三行，按 Enter 換行。用星號包住的字會變重點色，例如：見「拳上」統神被打：*他沒救了*</div>
+    </div>
   </section>
   <section id="subSec">
     <h2><b></b>小標</h2>
@@ -198,6 +210,10 @@ const LAYOUTS = [
     logos:[{img:'style_wordmark', x:98.5, y:115.61, w:220.02, h:72.07},{img:'style_dots', x:842.21, y:111.80, w:139.29, h:79.68}],
     title:{bottom:1442, maxW:968, size:66.67, lh:1.2, ls:0.03, bar:true, barColor:'#6f5972', barA:0.50, barB:0.54, barPad:13},
     sub:{y:1484.96, size:28, boxH:50.46, x0:108, x1:972}},
+  {id:'ushReels', group:'9:16', name:'噓星聞Reels版', brand:'ush', W:1080, H:1920, grad:null, bg:'#ffffff', frame:'reels_frame',
+    box:{x:0, y:325, w:1080, h:1446},   // 中間透明區（含斜邊），照片／影片填滿這一段
+    logos:[],
+    title:{style:'reels', maxW:915, emCap:67, emCap3:62, lineCap:110, lastY:300, pitch:1.30, scy:1.2, tilt:3.5, bord:0.10, bordDark:0.05, shad:0.085}},  // 對照使用者範例（曾智希、Toyz）校正；單位：字身 em
   {id:'ush34', group:'3:4 首頁', name:'噓星聞首頁版', brand:'ush', W:1080, H:1350, grad:'34',
     logos:[{img:'ush_fist', x:916.56, y:52.56, w:110.88, h:110.88}],
     title:{bottom:1108, maxW:944, size:73.33, lh:1.35, ls:-0.03, bar:true, barColor:'#ffd522', barA:0.44, barB:0.57, barPad:27},
@@ -217,12 +233,18 @@ const LAYOUTS = [
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const IMG = {};
-let L = LAYOUTS[3];
+let L = LAYOUTS.find(l=>l.id==='style34');
 let media = null;        // {type:'image'|'video', el, w, h}
 let tf = {zoom:1, ox:0, oy:0};
 let recording = false;
 let pages = [], cur = 0;   // 每頁：{L, media, tf, form, thumb}
 const INNER = {ush34:'ush34in', style34:'style34in'};
+// Reels 標題配色（同 make_reels.py）：名稱 → [字色, 框色]；淺色字用深色框
+const DARK_EDGE='#1A1420';
+const RPAL={'橘':['#E86C12','#fff'],'紅':['#D9201A','#fff'],'黑':['#111111','#fff'],'粉':['#E767B2','#fff'],'紫':['#B85CE8','#fff'],'綠':['#5ACC8C','#fff'],'藍':['#40A0F0','#fff'],
+  '黃':['#F3F41B',DARK_EDGE],'米':['#F2C99A',DARK_EDGE],'淺藍':['#BDEFF2',DARK_EDGE],'白':['#FFFFFF',DARK_EDGE]};
+const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}};
+const R_DEFAULT={rFont:'mantou', rc1:'橘', rc2:'黑', rc3:'紅', rHi:'紅'};
 
 function loadImg(name, tries=4){ return new Promise((ok,err)=>{ const i=new Image(); i.onload=()=>{IMG[name]=i;ok()};
   i.onerror=()=> tries>1 ? setTimeout(()=>loadImg(name,tries-1).then(ok,err),400) : err(new Error('載入失敗：'+name));
@@ -243,6 +265,10 @@ function selectLayout(l, restoring){
   cv.width=L.W; cv.height=L.H; fitFrame();
   $('titleSec').classList.toggle('hide', !L.title);
   $('subSec').classList.toggle('hide', !L.sub);
+  const isReels=L.title?.style==='reels';
+  $('reelsCtl').classList.toggle('hide', !isReels);
+  document.querySelectorAll('.classicCtl').forEach(r=>r.classList.toggle('hide', isReels));
+  document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide', isReels||!$('bar').checked));
   if(L.title && !restoring){ $('bar').checked = L.title.bar; $('barColor').value = L.title.barColor; setBarCtl(0,100,0); }
   if(aspectChanged && !restoring) resetTf();
   updateMediaUI(); draw();
@@ -255,18 +281,19 @@ function fitFrame(){
 window.addEventListener('resize', fitFrame);
 
 // ===== 素材 =====
-function coverScale(){ return Math.max(L.W/media.w, L.H/media.h); }
+const boxOf=lay=>lay.box||{x:0,y:0,w:lay.W,h:lay.H};
+function coverScale(){ const b=boxOf(L); return Math.max(b.w/media.w, b.h/media.h); }
 function coverTf(lay, m){ // 人像避免卡頭：上下有多餘時，保留上方較多
   const t={zoom:1, ox:0, oy:0}; if(!m) return t;
-  const s=Math.max(lay.W/m.w, lay.H/m.h), dh=m.h*s;
-  if(dh>lay.H){ const y=-(dh-lay.H)*0.2; t.oy = y-(lay.H-dh)/2; }
+  const b=boxOf(lay), s=Math.max(b.w/m.w, b.h/m.h), dh=m.h*s;
+  if(dh>b.h){ const y=-(dh-b.h)*0.2; t.oy = y-(b.h-dh)/2; }
   return t;
 }
 function resetTf(){ tf=coverTf(L, media); $('zoom').value=100; $('zoomV').textContent='100%'; clampTf(); }
 function clampTf(){
   if(!media) return;
   const s=coverScale()*tf.zoom, dw=media.w*s, dh=media.h*s;
-  const mx=Math.max(0,(dw-L.W)/2), my=Math.max(0,(dh-L.H)/2);
+  const b=boxOf(L), mx=Math.max(0,(dw-b.w)/2), my=Math.max(0,(dh-b.h)/2);
   tf.ox=Math.max(-mx,Math.min(mx,tf.ox)); tf.oy=Math.max(-my,Math.min(my,tf.oy));
 }
 const VID_EXT=/\.(mp4|mov|m4v|webm|3gp|3gpp|mkv|avi|hevc)$/i, IMG_EXT=/\.(jpe?g|png|gif|webp|heic|heif|avif|bmp)$/i;
@@ -298,10 +325,12 @@ function loadMedia(f){
     }
   });
 }
-function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked}; }
+function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, rFont:$('rFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked}; }
 function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').value=f.fs; $('fsV').textContent=f.fs+'%'; $('ty').value=f.ty; $('tyV').textContent=f.ty;
-  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('shadow').checked=f.shadow; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); }
-function setBarCtl(bw,bh,bdy){ $('bw').value=bw; $('bwV').textContent=bw; $('bh').value=bh; $('bhV').textContent=bh+'%'; $('bdy').value=bdy; $('bdyV').textContent=bdy; document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide',!$('bar').checked)); }
+  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('shadow').checked=f.shadow; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); setReels(f); }
+function setReels(f){ ['rFont','rc1','rc2','rc3','rHi'].forEach(id=>{ $(id).value=f[id]??R_DEFAULT[id]; }); $('rEq').checked=!!f.rEq; swatches(); }
+function swatches(){ ['rc1','rc2','rc3','rHi'].forEach(id=>{ $(id+'S').style.background=(RPAL[$(id).value]||RPAL['黑'])[0]; }); }
+function setBarCtl(bw,bh,bdy){ $('bw').value=bw; $('bwV').textContent=bw; $('bh').value=bh; $('bhV').textContent=bh+'%'; $('bdy').value=bdy; $('bdyV').textContent=bdy; document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide',!$('bar').checked||L?.title?.style==='reels')); }
 function snap(){ if(pages[cur]) Object.assign(pages[cur], {L, media, tf:{...tf}, form:readForm()}); }
 function newPage(lay, m, form){ const c=document.createElement('canvas'); return {L:lay, media:m, tf:coverTf(lay,m), form:{...form}, thumb:c}; }
 function showPage(i){
@@ -385,21 +414,23 @@ function textW(s, size, ls){ return ctx.measureText(s).width; }
 function draw(){
   const W=L.W, H=L.H;
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#1b1b1b'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=L.bg||'#1b1b1b'; ctx.fillRect(0,0,W,H);
   // 1 素材
   if(media){
-    const s=coverScale()*tf.zoom, dw=media.w*s, dh=media.h*s;
-    ctx.drawImage(media.el, (W-dw)/2+tf.ox, (H-dh)/2+tf.oy, dw, dh);
+    const b=boxOf(L), s=coverScale()*tf.zoom, dw=media.w*s, dh=media.h*s;
+    ctx.save(); if(L.box){ ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip(); }
+    ctx.drawImage(media.el, b.x+(b.w-dw)/2+tf.ox, b.y+(b.h-dh)/2+tf.oy, dw, dh); ctx.restore();
   } else {
     ctx.fillStyle='#8a8a8a'; ctx.font='500 40px -apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText('把照片或影片拖進來', W/2, H*0.38);
   }
   // 2 底部漸層 60%
-  const g=GRAD[L.grad]; ctx.save(); ctx.globalAlpha=0.6; ctx.drawImage(IMG.gradient, g.x, g.y, g.w, g.h); ctx.restore();
+  if(L.grad){ const g=GRAD[L.grad]; ctx.save(); ctx.globalAlpha=0.6; ctx.drawImage(IMG.gradient, g.x, g.y, g.w, g.h); ctx.restore(); }
+  if(L.frame) ctx.drawImage(IMG[L.frame], 0, 0, W, H);   // Reels 版框（上下黃方格帶、logo、hashtag）
   // 3 logo
   L.logos.forEach(o=>ctx.drawImage(IMG[o.img], o.x, o.y, o.w, o.h));
   // 4 標題
-  if(L.title) drawTitle();
+  if(L.title) (L.title.style==='reels' ? drawReelsTitle : drawTitle)();
   // 5 分隔線＋噓星聞字標
   if(L.divider){ const d=L.divider, m=d.mark;
     ctx.fillStyle=d.color; ctx.fillRect(108, d.y-1, (m.x-2.4)-108, 2); ctx.fillRect(m.x+m.w+3, d.y-1, 972-(m.x+m.w+3), 2);
@@ -410,6 +441,43 @@ function draw(){
   const p=pages[cur]; if(p){ const now=performance.now(); if(!p._t || now-p._t>250 || media?.type!=='video'){ p._t=now; drawThumb(p); } }
 }
 
+// Reels 標題：每行不同色、白框（淺色字深框）＋實心深色立體陰影、垂直拉高 120%、往右上斜 3°、每行等寬
+function parseSegs(line, base, hi){ const out=[]; let buf='', star=false;
+  for(const c of line){ if(c==='*'||c==='＊'){ if(buf) out.push({t:buf,c:star?hi:base}); buf=''; star=!star; } else buf+=c; }
+  if(buf) out.push({t:buf,c:star?hi:base}); return out; }
+function drawReelsTitle(){
+  const T=L.title, F=RFONT[$('rFont').value]||RFONT.mantou;
+  const raw=$('title').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,3); if(!raw.length) return;
+  const cols=[$('rc1').value,$('rc2').value,$('rc3').value], hi=$('rHi').value;
+  const lines=raw.map((l,i)=>parseSegs(l, cols[i], hi)).filter(sg=>sg.length);
+  ctx.letterSpacing='0px';
+  // 預設：每行同一字級（同範例），最長一行太長就整體縮小；勾「每行等寬」時短行放大到和最長行同寬
+  setFont(100,F.fam,F.w);
+  const w1=lines.map(sg=>ctx.measureText(sg.map(x=>x.t).join('')).width/100);
+  const k=$('fs').value/100, cap=(lines.length<=2?T.emCap:T.emCap3)*k;
+  const base=Math.min(cap, T.maxW/Math.max(...w1)), width=base*Math.max(...w1);
+  const ems=w1.map(w=>$('rEq').checked ? Math.min(width/w, T.lineCap*k) : base);
+  const ys=[T.lastY+Number($('ty').value)];
+  for(let i=ems.length-1;i>0;i--) ys.unshift(ys[0]-(ems[i]+ems[i-1])/2*T.pitch);
+  const cy=(ys[0]+ys[ys.length-1])/2, cx=L.W/2;
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(-T.tilt*Math.PI/180); ctx.translate(-cx,-cy);
+  lines.forEach((sg,i)=>{
+    const em=ems[i]; setFont(em,F.fam,F.w);
+    const ws=sg.map(x=>ctx.measureText(x.t).width), tot=ws.reduce((a,b)=>a+b,0);
+    const bordOf=c=>Math.max(em*((RPAL[c]||RPAL['黑'])[1]===DARK_EDGE?T.bordDark:T.bord),2), sh=em*T.shad;
+    ctx.save(); ctx.translate(cx, ys[i]); ctx.scale(1,T.scy);
+    ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.lineJoin='round'; ctx.miterLimit=2;
+    const each=fn=>{ let x=-tot/2; sg.forEach((seg,j)=>{ fn(seg,x); x+=ws[j]; }); };
+    // 1 實心深色立體陰影（右下）
+    ctx.fillStyle=ctx.strokeStyle='#141414';
+    each((seg,x)=>{ ctx.lineWidth=bordOf(seg.c)*2; ctx.strokeText(seg.t,x+sh,sh/T.scy); ctx.fillText(seg.t,x+sh,sh/T.scy); });
+    // 2 外框  3 字色
+    each((seg,x)=>{ ctx.lineWidth=bordOf(seg.c)*2; ctx.strokeStyle=(RPAL[seg.c]||RPAL['黑'])[1]; ctx.strokeText(seg.t,x,0); });
+    each((seg,x)=>{ ctx.fillStyle=(RPAL[seg.c]||RPAL['黑'])[0]; ctx.fillText(seg.t,x,0); });
+    ctx.restore();
+  });
+  ctx.restore();
+}
 function drawTitle(){
   const T=L.title, scale=$('fs').value/100, base=T.size*scale;
   const lines=$('title').value.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -479,6 +547,10 @@ document.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
 
 // ===== 文字控制 =====
 ['title','sub','bar','barColor','shadow'].forEach(id=>$(id).addEventListener('input',draw));
+document.querySelectorAll('.csel').forEach(sel=>{ Object.keys(RPAL).forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n+'色'; sel.appendChild(o); }); });
+setReels(R_DEFAULT);
+['rFont','rc1','rc2','rc3','rHi','rEq'].forEach(id=>$(id).addEventListener('change',()=>{ swatches(); draw(); }));
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{ const [a,c,d]=b.dataset.preset.split(','); $('rc1').value=a; $('rc2').value=c; $('rc3').value=d; $('rHi').value=d==='紅'?'紅':'紅'; swatches(); draw(); });
 $('fs').oninput=e=>{ $('fsV').textContent=e.target.value+'%'; draw(); };
 $('ty').oninput=e=>{ $('tyV').textContent=e.target.value; draw(); };
 $('bw').oninput=e=>{ $('bwV').textContent=e.target.value; draw(); };
@@ -575,7 +647,7 @@ $('exportVid').onclick=async()=>{
 
 // ===== 啟動 =====
 (async()=>{
-  await Promise.all(['ush_fist','ush_wordmark','style_wordmark','style_dots','gradient','quote_white'].map(loadImg));
+  await Promise.all(['ush_fist','ush_wordmark','style_wordmark','style_dots','gradient','quote_white','reels_frame'].map(loadImg));
   pages=[newPage(L,null,readForm())]; cur=0;
   selectLayout(L); renderPages();
   status('字體載入中…');
@@ -583,7 +655,7 @@ $('exportVid').onclick=async()=>{
     const buf = await fetch('fonts/'+file).then(r=>{ if(!r.ok) throw new Error(file); return r.arrayBuffer(); });
     const f = new FontFace(family, buf, {weight:String(weight)}); await f.load(); document.fonts.add(f);
   }
-  try{ await Promise.all([addFont('TitleSerif','title-serif-900.woff2',900), addFont('ZevHei','zevhei-400.woff2',400)]); }
+  try{ await Promise.all([addFont('TitleSerif','title-serif-900.woff2',900), addFont('ZevHei','zevhei-400.woff2',400), addFont('Mantou','mantou-400.woff2',400)]); }
   catch(e){ console.warn(e); status('字體載入失敗，請重新整理'); return; }
   window.fontsReady=true; status(''); draw();
 })();
