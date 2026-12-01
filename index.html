@@ -1,0 +1,527 @@
+<title>娛樂生活社群圖卡 同事版</title>
+<style>
+/* 設計系統：噓星聞黃底＋方格紙；所有容器統一「白底、2px 黑框、黑色偏移陰影」；強調色只用黃與黑 */
+:root{--y:#ffde59;--y-deep:#ffd522;--ink:#141414;--mute:#6f6a5c;--card:#fff;--soft:#fff8d9;--r:14px;--bd:2px solid var(--ink);--sh:5px 5px 0 var(--ink)}
+*{box-sizing:border-box}
+:root{color-scheme:light}
+textarea,input,select,button{color:var(--ink)}
+textarea::placeholder,input::placeholder{color:#9a937f}
+body{margin:0;color:var(--ink);font:14px/1.5 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;min-height:100vh;
+  background-color:var(--y);
+  background-image:linear-gradient(rgba(214,138,20,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(214,138,20,.22) 1px,transparent 1px);
+  background-size:28px 28px}
+header{background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:var(--bd)}
+header h1{font-family:"TitleSerif",serif;font-weight:900;font-size:22px;margin:0;letter-spacing:.06em}
+header .brands{margin-left:auto;display:flex;align-items:center;gap:16px}
+header .brands img{display:block}
+header .brands .sep{width:1px;height:22px;background:rgba(255,255,255,.3)}
+main{display:grid;grid-template-columns:372px 1fr;gap:24px;padding:24px;height:calc(100vh - 62px)}
+.card{background:var(--card);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
+aside{overflow:auto;padding:6px 20px;counter-reset:step}
+section:not(.hide){counter-increment:step}
+section h2 b::before{content:counter(step)}
+section{padding:16px 0;border-bottom:1px dashed #cfc9b8}
+section:last-child{border-bottom:0}
+section h2{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 12px;font-weight:800;letter-spacing:.04em}
+section h2 b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--y);font-size:11px;font-family:"ZevHei",sans-serif}
+section h2 em{font-style:normal;font-weight:400;font-size:12px;color:var(--mute)}
+.layouts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.layouts .grp{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.1em;margin-top:2px}
+.layouts button{display:flex;align-items:center;gap:10px;border:var(--bd);background:var(--card);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:left;line-height:1.25}
+.layouts button:hover{background:var(--soft)}
+.layouts button.on{background:var(--y);box-shadow:3px 3px 0 var(--ink)}
+.layouts button i{flex:none;display:block;border:2px solid var(--ink);border-radius:3px;background:var(--card)}
+.layouts button.on i{background:var(--ink)}
+.layouts button i.r916{width:16px;height:28px}.layouts button i.r34{width:21px;height:27px}
+.layouts button small{display:block;color:var(--mute);font-size:11px;font-weight:400}
+.drop{border:2px dashed var(--ink);border-radius:10px;padding:20px 12px;text-align:center;cursor:pointer;font-weight:700;background:var(--card)}
+.drop small{display:block;font-weight:400;color:var(--mute);margin-top:2px}
+.drop:hover,.drop.hover{background:var(--soft)}
+textarea,input[type=text]{width:100%;border:var(--bd);border-radius:10px;padding:9px 11px;font:inherit;font-size:15px;resize:vertical;background:var(--card)}
+textarea:focus,input[type=text]:focus{outline:none;background:var(--soft)}
+textarea{min-height:78px}
+.row{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:13px}
+.row label{min-width:70px;color:var(--mute);font-weight:600}
+.row input[type=range]{flex:1;accent-color:var(--ink)}
+.row input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px;margin:0}
+.row input[type=color]{width:34px;height:24px;padding:0;border:var(--bd);border-radius:6px;background:none;cursor:pointer}
+.row output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:var(--mute)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns.full button{flex:1}
+button.act,button.ghost{border:var(--bd);border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+button.act{background:var(--ink);color:var(--y);padding:11px 14px;font-size:14px}
+button.act:hover{background:#000}
+button.ghost{background:var(--card);padding:7px 12px;font-size:13px}
+button.ghost:hover{background:var(--soft)}
+button:disabled{opacity:.3;cursor:not-allowed}
+.hint{font-size:12px;color:var(--mute);margin-top:10px}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;padding:32px;min-height:420px}
+.stage .spark{position:absolute;width:40px;height:40px;pointer-events:none}
+.stage .s1{left:22px;top:22px}.stage .s2{right:22px;bottom:22px;width:52px;height:52px}
+.frame{position:relative;border:var(--bd);box-shadow:var(--sh);background:#1b1b1b;touch-action:none}
+canvas{display:block;width:100%;height:100%;cursor:grab}
+canvas.drag{cursor:grabbing}
+.status{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--y);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;display:none}
+.pages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.pages .pg{position:relative;border:var(--bd);border-radius:8px;overflow:hidden;cursor:pointer;background:#1b1b1b;padding:0}
+.pages .pg canvas{display:block;width:100%;height:auto;cursor:pointer}
+.pages .pg.on{outline:3px solid var(--y-deep);outline-offset:1px;box-shadow:3px 3px 0 var(--ink)}
+.pages .pg .no{position:absolute;left:4px;top:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--y);font-size:11px;font-weight:700;display:grid;place-items:center;font-family:"ZevHei",sans-serif}
+.pages .pg .del{position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);background:var(--card);font-size:12px;line-height:1;display:none;place-items:center;cursor:pointer;padding:0}
+.pages .pg:hover .del,.pages .pg.on .del{display:grid}
+.pages .add{border:2px dashed var(--ink);border-radius:8px;background:var(--card);display:grid;place-items:center;font-size:24px;font-weight:300;cursor:pointer;min-height:60px}
+.pages .add:hover{background:var(--soft)}
+.pagebar{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--mute);font-weight:600}
+select{border:var(--bd);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)}
+details.paste{margin-top:10px;font-size:13px}
+details.paste summary{cursor:pointer;color:var(--mute);font-weight:600}
+details.paste textarea{margin-top:8px;min-height:110px;font-size:13px}
+.ai-out{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.ai-card{border:var(--bd);border-radius:10px;padding:12px;background:var(--soft)}
+.ai-card h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
+.ai-card .tag{font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--ink);color:var(--y)}
+.ai-card textarea.post{min-height:150px;font-size:14px;line-height:1.6}
+.ai-card .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mute);margin:6px 0 10px}
+.ai-card .lbl{font-size:12px;font-weight:700;color:var(--mute);margin:10px 0 6px}
+.sug{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1.5px solid var(--ink);border-radius:8px;background:var(--card);margin-bottom:6px;font-size:13px;line-height:1.4}
+.sug span{flex:1;min-width:0}
+.sug button{flex:none;padding:4px 9px;font-size:12px}
+.hide{display:none!important}
+@media (max-width:860px){main{grid-template-columns:1fr;height:auto}header .brands{display:none}}
+</style>
+
+<header>
+  <h1>娛樂生活社群圖卡</h1>
+  <div class="brands">
+    <img src="assets/ush_wordmark.png" alt="噓星聞" style="height:34px;margin:0 -12px">
+    <span class="sep"></span>
+    <img src="assets/style_wordmark.png" alt="udnSTYLE" style="height:30px;margin:0 -14px">
+  </div>
+</header>
+<main>
+<aside class="card">
+  <section>
+    <h2><b></b>選版樣</h2>
+    <div class="layouts" id="layouts"></div>
+  </section>
+  <section>
+    <h2><b></b>放素材<em>照片或影片</em></h2>
+    <div class="drop" id="drop">拖曳檔案到這裡，或點一下選擇<small>可一次放多張，每張會自動變成一頁</small></div>
+    <input type="file" id="file" accept="image/*,video/*" multiple class="hide">
+    <input type="file" id="replace" accept="image/*,video/*" class="hide">
+    <div id="pagesWrap" class="hide">
+      <div class="pagebar"><span id="pageInfo"></span><span class="btns"><button class="ghost" id="mvL" title="往前移">◀</button><button class="ghost" id="mvR" title="往後移">▶</button></span></div>
+      <div class="pages" id="pages"></div>
+    </div>
+    <div id="mediaCtl" class="hide">
+      <div class="row"><label>縮放</label><input type="range" id="zoom" min="100" max="400" value="100"><output id="zoomV">100%</output></div>
+      <div class="btns"><button class="ghost" id="fit">重新置中填滿</button><button class="ghost" id="swap">換這張圖</button><button class="ghost hide" id="play">暫停影片</button><button class="ghost hide" id="mute">開聲音</button></div>
+      <div class="hint">直接在預覽圖上拖曳可移動畫面，滾輪可縮放。每一頁的位置、版樣、標題都各自記住。</div>
+    </div>
+  </section>
+  <section id="titleSec">
+    <h2><b></b>標題<em>按 Enter 換行</em></h2>
+    <textarea id="title">新任詹姆士·龐德正式揭曉
+羅伯派汀森搶下天價片酬獲青睞</textarea>
+    <div class="row"><label>字級</label><input type="range" id="fs" min="70" max="130" value="100"><output id="fsV">100%</output></div>
+    <div class="row"><label>上下位置</label><input type="range" id="ty" min="-400" max="200" value="0"><output id="tyV">0</output></div>
+    <div class="row"><label>第一行色塊</label><input type="checkbox" id="bar"><input type="color" id="barColor" value="#ffd522"></div>
+    <div class="row"><label>文字陰影</label><input type="checkbox" id="shadow" checked></div>
+  </section>
+  <section id="subSec">
+    <h2><b></b>小標</h2>
+    <input type="text" id="sub" value="第7任James Bond，那龐德女郎呢？">
+  </section>
+  <section>
+    <h2><b></b>下載</h2>
+    <div class="btns full"><button class="act" id="exportPng">下載這一頁 PNG</button><button class="act" id="exportVid" disabled>下載高清影片 MP4</button></div>
+    <div class="btns full" style="margin-top:8px"><button class="act" id="exportAll" disabled>全部下載 ZIP</button></div>
+    <div class="hint" id="vidHint">放入影片後，就能下載套好版型的高清影片（1080p，含原聲）。</div>
+  </section>
+</aside>
+<div class="stage card" id="stage">
+  <svg class="spark s1" viewBox="0 0 40 40"><path d="M20 0C21.5 12 28 18.5 40 20 28 21.5 21.5 28 20 40 18.5 28 12 21.5 0 20 12 18.5 18.5 12 20 0Z" fill="#ffde59" stroke="#141414" stroke-width="1.6"/></svg><svg class="spark s2" viewBox="0 0 40 40"><path d="M20 0C21.5 12 28 18.5 40 20 28 21.5 21.5 28 20 40 18.5 28 12 21.5 0 20 12 18.5 18.5 12 20 0Z" fill="#ffde59" stroke="#141414" stroke-width="1.6"/></svg>
+  <div class="frame" id="frame"><canvas id="cv"></canvas></div>
+  <div class="status" id="status"></div>
+</div>
+</main>
+<script>
+// ===== 版型數據（取自 Canva 原始版型，單位 px，畫布寬 1080） =====
+const TITLE_FONT = '"TitleSerif"', SUB_FONT = '"ZevHei"';
+const GRAD = { // 底部漸層（Linear Black Gradient Transparent，不透明度 60%）
+  '916': {x:-644.10, y:-79.58, w:2225.16, h:2022.11},
+  '34':  {x:-319.10, y:-8.84,  w:1737.51, h:1578.96},
+};
+const LAYOUTS = [
+  {id:'ush916', group:'9:16', name:'噓星聞版', brand:'ush', W:1080, H:1920, grad:'916',
+    logos:[{img:'ush_fist', x:861.12, y:96.20, w:110.88, h:110.88}],
+    title:{bottom:1436, maxW:955, size:69.33, lh:1.35, ls:-0.03, bar:true, barColor:'#ffde59', barA:0.501, barB:0.541, barPad:7},
+    divider:{y:1482.96, color:'#ede939', mark:{img:'ush_wordmark', x:461.75, y:1448.76, w:156.49, h:68.41}}},
+  {id:'style916', group:'9:16', name:'style版', brand:'style', W:1080, H:1920, grad:'916',
+    logos:[{img:'style_wordmark', x:98.5, y:115.61, w:220.02, h:72.07},{img:'style_dots', x:842.21, y:111.80, w:139.29, h:79.68}],
+    title:{bottom:1442, maxW:968, size:66.67, lh:1.2, ls:0.03, bar:true, barColor:'#6f5972', barA:0.50, barB:0.54, barPad:13},
+    sub:{y:1484.96, size:28, boxH:50.46, x0:108, x1:972}},
+  {id:'ush34', group:'3:4 首頁', name:'噓星聞首頁版', brand:'ush', W:1080, H:1350, grad:'34',
+    logos:[{img:'ush_fist', x:916.56, y:52.56, w:110.88, h:110.88}],
+    title:{bottom:1108, maxW:944, size:73.33, lh:1.35, ls:-0.03, bar:true, barColor:'#ffd522', barA:0.44, barB:0.57, barPad:27},
+    divider:{y:1161.35, color:'#ffffff', mark:{img:'ush_wordmark', x:461.75, y:1127.14, w:156.49, h:68.41}}},
+  {id:'style34', group:'3:4 首頁', name:'style首頁版', brand:'style', W:1080, H:1350, grad:'34',
+    logos:[{img:'style_wordmark', x:42.05, y:54.57, w:256.21, h:83.93},{img:'style_dots', x:902.36, y:56.69, w:139.29, h:79.68}],
+    title:{bottom:1125, maxW:1028, size:73.33, lh:1.35, ls:-0.03, bar:false, barColor:'#6f5972', barA:0.50, barB:0.54, barPad:16,
+      quote:{x:874.72, dy:-83.05, w:97.28, h:76.05}},
+    sub:{y:1161.35, size:37.33, boxH:53.01, x0:96.25, x1:960.25}},
+  {id:'ush34in', group:'3:4 內頁', name:'噓星聞內頁版', brand:'ush', W:1080, H:1350, grad:'34',
+    logos:[{img:'ush_fist', x:484.56, y:1105.91, w:110.88, h:110.88}]},
+  {id:'style34in', group:'3:4 內頁', name:'style內頁版', brand:'style', W:1080, H:1350, grad:'34',
+    logos:[{img:'style_dots', x:470.36, y:1154.23, w:139.29, h:79.68}]},
+];
+
+// ===== 狀態 =====
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const IMG = {};
+let L = LAYOUTS[3];
+let media = null;        // {type:'image'|'video', el, w, h}
+let tf = {zoom:1, ox:0, oy:0};
+let recording = false;
+let pages = [], cur = 0;   // 每頁：{L, media, tf, form, thumb}
+const INNER = {ush34:'ush34in', style34:'style34in'};
+
+function loadImg(name, tries=4){ return new Promise((ok,err)=>{ const i=new Image(); i.onload=()=>{IMG[name]=i;ok()};
+  i.onerror=()=> tries>1 ? setTimeout(()=>loadImg(name,tries-1).then(ok,err),400) : err(new Error('載入失敗：'+name));
+  i.src='assets/'+name+'.png'+(tries<4?'?r='+tries:''); }); }
+
+// ===== 版樣按鈕 =====
+function buildLayoutButtons(){
+  const box = $('layouts'); box.innerHTML=''; let g='';
+  LAYOUTS.forEach(l=>{
+    if(l.group!==g){ g=l.group; const d=document.createElement('div'); d.className='grp'; d.textContent=g; box.appendChild(d); }
+    const b=document.createElement('button'); b.innerHTML=`<i class="${l.H>1500?'r916':'r34'} ${l.brand}"></i><span>${l.name}<small>${l.W}×${l.H}</small></span>`;
+    b.className = l===L?'on':''; b.onclick=()=>{ selectLayout(l); renderPages(); }; box.appendChild(b);
+  });
+}
+function selectLayout(l, restoring){
+  const aspectChanged = !L || L.H!==l.H;
+  L = l; buildLayoutButtons();
+  cv.width=L.W; cv.height=L.H; fitFrame();
+  $('titleSec').classList.toggle('hide', !L.title);
+  $('subSec').classList.toggle('hide', !L.sub);
+  if(L.title && !restoring){ $('bar').checked = L.title.bar; $('barColor').value = L.title.barColor; }
+  if(aspectChanged && !restoring) resetTf();
+  updateMediaUI(); draw();
+}
+function fitFrame(){
+  const st=$('stage'); const aw=st.clientWidth-80, ah=(window.innerWidth>860?st.clientHeight:window.innerHeight*0.75)-80;
+  const s=Math.min(aw/L.W, ah/L.H, 1); const f=$('frame');
+  f.style.width=(L.W*s)+'px'; f.style.height=(L.H*s)+'px';
+}
+window.addEventListener('resize', fitFrame);
+
+// ===== 素材 =====
+function coverScale(){ return Math.max(L.W/media.w, L.H/media.h); }
+function coverTf(lay, m){ // 人像避免卡頭：上下有多餘時，保留上方較多
+  const t={zoom:1, ox:0, oy:0}; if(!m) return t;
+  const s=Math.max(lay.W/m.w, lay.H/m.h), dh=m.h*s;
+  if(dh>lay.H){ const y=-(dh-lay.H)*0.2; t.oy = y-(lay.H-dh)/2; }
+  return t;
+}
+function resetTf(){ tf=coverTf(L, media); $('zoom').value=100; $('zoomV').textContent='100%'; clampTf(); }
+function clampTf(){
+  if(!media) return;
+  const s=coverScale()*tf.zoom, dw=media.w*s, dh=media.h*s;
+  const mx=Math.max(0,(dw-L.W)/2), my=Math.max(0,(dh-L.H)/2);
+  tf.ox=Math.max(-mx,Math.min(mx,tf.ox)); tf.oy=Math.max(-my,Math.min(my,tf.oy));
+}
+function loadMedia(f){
+  return new Promise(ok=>{
+    const url=URL.createObjectURL(f);
+    if(f.type.startsWith('video')){
+      const v=document.createElement('video'); v.src=url; v.loop=true; v.muted=true; v.playsInline=true; v.preload='auto';
+      v.onloadeddata=()=>ok({type:'video', el:v, w:v.videoWidth, h:v.videoHeight, name:f.name});
+      v.onerror=()=>ok(null);
+    } else {
+      const i=new Image(); i.onload=()=>ok({type:'image', el:i, w:i.naturalWidth, h:i.naturalHeight, name:f.name}); i.onerror=()=>ok(null); i.src=url;
+    }
+  });
+}
+function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, shadow:$('shadow').checked}; }
+function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').value=f.fs; $('fsV').textContent=f.fs+'%'; $('ty').value=f.ty; $('tyV').textContent=f.ty;
+  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('shadow').checked=f.shadow; }
+function snap(){ if(pages[cur]) Object.assign(pages[cur], {L, media, tf:{...tf}, form:readForm()}); }
+function newPage(lay, m, form){ const c=document.createElement('canvas'); return {L:lay, media:m, tf:coverTf(lay,m), form:{...form}, thumb:c}; }
+function showPage(i){
+  if(recording) return;
+  snap(); if(media && media.type==='video') media.el.pause();
+  cur=i; const p=pages[i];
+  media=p.media; tf={...p.tf}; writeForm(p.form);
+  selectLayout(p.L, true);
+  $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%';
+  if(media && media.type==='video'){ media.el.play(); loop(); }
+  renderPages();
+}
+async function addFiles(list){
+  const files=[...list].filter(f=>/^(image|video)\//.test(f.type)); if(!files.length) return;
+  status(`載入中 0 / ${files.length}`);
+  snap();
+  const base=pages[cur]; let first=true, n=0;
+  for(const f of files){
+    const m=await loadMedia(f); n++; status(`載入中 ${n} / ${files.length}`); if(!m) continue;
+    if(first && base && !base.media){ base.media=m; base.tf=coverTf(base.L,m); }
+    else { const lay=LAYOUTS.find(l=>l.id===(INNER[base.L.id]||base.L.id)); pages.push(newPage(lay, m, base.form)); }
+    first=false;
+  }
+  status(''); showPageNoSnap(cur);
+}
+async function replaceCurrent(f){
+  const m=await loadMedia(f); if(!m) return;
+  if(media && media.type==='video') media.el.pause();
+  media=m; resetTf(); snap(); showPage(cur);
+}
+function removePage(i){
+  if(pages.length===1){ pages[0].media=null; if(i===cur){ media=null; } showPage(0); return; }
+  if(pages[i].media && pages[i].media.type==='video') pages[i].media.el.pause();
+  snap(); pages.splice(i,1); cur=Math.min(cur>i?cur-1:cur, pages.length-1);
+  const p=pages[cur]; media=null; tf=p.tf; // 避免 snap 寫回已刪除頁
+  showPageNoSnap(cur);
+}
+function showPageNoSnap(i){ if(media && media.type==='video') media.el.pause(); cur=i; const p=pages[i]; media=p.media; tf={...p.tf}; writeForm(p.form); selectLayout(p.L,true);
+  $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; if(media&&media.type==='video'){media.el.play();loop();} renderPages(); }
+function movePage(d){ const j=cur+d; if(j<0||j>=pages.length) return; snap(); [pages[cur],pages[j]]=[pages[j],pages[cur]]; cur=j; renderPages(); }
+function drawThumb(p){ const c=p.thumb, w=96, h=Math.round(96*p.L.H/p.L.W); if(c.width!==w||c.height!==h){c.width=w;c.height=h;} c.getContext('2d').drawImage(cv,0,0,w,h); }
+function renderPages(){
+  const box=$('pages'); box.innerHTML='';
+  $('pagesWrap').classList.toggle('hide', !pages.some(p=>p.media));
+  pages.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='pg'+(i===cur?' on':''); d.title=`第 ${i+1} 頁：${p.L.name}`;
+    if(!p.thumb.width) { p.thumb.width=96; p.thumb.height=Math.round(96*p.L.H/p.L.W); }
+    d.appendChild(p.thumb);
+    const no=document.createElement('span'); no.className='no'; no.textContent=i+1; d.appendChild(no);
+    const x=document.createElement('button'); x.className='del'; x.textContent='×'; x.title='刪除這頁';
+    x.onclick=e=>{ e.stopPropagation(); removePage(i); }; d.appendChild(x);
+    d.onclick=()=>{ if(i!==cur) showPage(i); };
+    box.appendChild(d);
+  });
+  const add=document.createElement('button'); add.className='add'; add.textContent='＋'; add.title='加入更多照片或影片'; add.onclick=()=>$('file').click(); box.appendChild(add);
+  const n=pages.filter(p=>p.media).length;
+  $('pageInfo').textContent=`共 ${pages.length} 頁，目前第 ${cur+1} 頁`;
+  $('mvL').disabled=cur===0; $('mvR').disabled=cur===pages.length-1;
+  $('exportAll').disabled = n<1;
+  $('exportAll').textContent = `全部下載 ZIP（${n} 張）`;
+}
+function updateMediaUI(){
+  $('mediaCtl').classList.toggle('hide', !media);
+  if(!media){ $('exportVid').disabled=true; return; }
+  const isV = media.type==='video';
+  ['play','mute'].forEach(id=>$(id).classList.toggle('hide',!isV)); $('exportVid').disabled=!isV;
+  $('vidHint').textContent = isV ? '影片會從頭播放一遍邊播邊錄，片長多久就要等多久，錄製時請不要切換分頁。' : '放入影片後，就能下載套好版型的高清影片（1080p，含原聲）。';
+  $('play').textContent='暫停影片'; $('mute').textContent='開聲音';
+  if(isV) loop();
+}
+function onMedia(){ updateMediaUI(); }
+let raf=0;
+function loop(){ cancelAnimationFrame(raf); const step=()=>{ draw(); if(media&&media.type==='video') raf=requestAnimationFrame(step); }; step(); }
+
+// ===== 繪製 =====
+function setFont(size, family, weight){ ctx.font=`${weight} ${size}px ${family}`; }
+function textW(s, size, ls){ return ctx.measureText(s).width; }
+
+function draw(){
+  const W=L.W, H=L.H;
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#1b1b1b'; ctx.fillRect(0,0,W,H);
+  // 1 素材
+  if(media){
+    const s=coverScale()*tf.zoom, dw=media.w*s, dh=media.h*s;
+    ctx.drawImage(media.el, (W-dw)/2+tf.ox, (H-dh)/2+tf.oy, dw, dh);
+  } else {
+    ctx.fillStyle='#8a8a8a'; ctx.font='500 40px -apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('把照片或影片拖進來', W/2, H*0.38);
+  }
+  // 2 底部漸層 60%
+  const g=GRAD[L.grad]; ctx.save(); ctx.globalAlpha=0.6; ctx.drawImage(IMG.gradient, g.x, g.y, g.w, g.h); ctx.restore();
+  // 3 logo
+  L.logos.forEach(o=>ctx.drawImage(IMG[o.img], o.x, o.y, o.w, o.h));
+  // 4 標題
+  if(L.title) drawTitle();
+  // 5 分隔線＋噓星聞字標
+  if(L.divider){ const d=L.divider, m=d.mark;
+    ctx.fillStyle=d.color; ctx.fillRect(108, d.y-1, (m.x-2.4)-108, 2); ctx.fillRect(m.x+m.w+3, d.y-1, 972-(m.x+m.w+3), 2);
+    ctx.drawImage(IMG[m.img], m.x, m.y, m.w, m.h);
+  }
+  // 6 小標
+  if(L.sub) drawSub();
+  const p=pages[cur]; if(p){ const now=performance.now(); if(!p._t || now-p._t>250 || media?.type!=='video'){ p._t=now; drawThumb(p); } }
+}
+
+function drawTitle(){
+  const T=L.title, scale=$('fs').value/100, base=T.size*scale;
+  const lines=$('title').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!lines.length) return;
+  ctx.letterSpacing = (T.ls*base).toFixed(2)+'px';
+  // 每行字太長就自動縮小到版面寬度內
+  const sizes=lines.map(s=>{ setFont(base,TITLE_FONT,900); const w=ctx.measureText(s).width; return w>T.maxW ? base*T.maxW/w : base; });
+  const lhs=sizes.map(z=>z*T.lh);
+  const total=lhs.reduce((a,b)=>a+b,0);
+  const bottom=T.bottom+Number($('ty').value);
+  let y=bottom-total;
+  const top=y;
+  // 第一行色塊
+  if($('bar').checked){
+    setFont(sizes[0],TITLE_FONT,900); const w=ctx.measureText(lines[0]).width;
+    ctx.fillStyle=$('barColor').value; const pad=T.barPad;
+    ctx.fillRect(L.W/2+(T.textShift||0)+(T.barShift||0)-w/2-pad, y+lhs[0]*T.barA, w+pad*2, lhs[0]*T.barB);
+  }
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff';
+  lines.forEach((s,i)=>{
+    setFont(sizes[i],TITLE_FONT,900);
+    ctx.save();
+    if($('shadow').checked){ ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=8; ctx.shadowOffsetX=3; ctx.shadowOffsetY=4; }
+    ctx.fillText(s, L.W/2+(T.textShift||0), y+sizes[i]*0.64);
+    ctx.restore();
+    y+=lhs[i];
+  });
+  ctx.letterSpacing='0px';
+  if(T.quote){ const q=T.quote; ctx.drawImage(IMG.quote_white, q.x, top+q.dy, q.w, q.h); }
+}
+
+function drawSub(){
+  const S=L.sub, txt=$('sub').value.trim();
+  setFont(S.size,SUB_FONT,400); ctx.letterSpacing=(0.05*S.size).toFixed(2)+'px';
+  const w=txt?ctx.measureText(txt).width:0, boxW=txt?w+36:0, cx=(S.x0+S.x1)/2;
+  ctx.fillStyle='#fff';
+  ctx.fillRect(S.x0, S.y-1, (cx-boxW/2)-S.x0, 2);
+  ctx.fillRect(cx+boxW/2, S.y-1, S.x1-(cx+boxW/2), 2);
+  if(txt){
+    ctx.save(); ctx.globalAlpha=0.5; ctx.fillStyle='#202121'; ctx.fillRect(cx-boxW/2, S.y-S.boxH/2-1.5, boxW, S.boxH); ctx.restore();
+    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt, cx+0.025*S.size, S.y);
+  }
+  ctx.letterSpacing='0px';
+}
+
+// ===== 互動：拖曳移動、滾輪縮放 =====
+let drag=null;
+cv.addEventListener('pointerdown',e=>{ if(!media) { $('file').click(); return; } if(recording) return; drag={x:e.clientX,y:e.clientY,ox:tf.ox,oy:tf.oy}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+cv.addEventListener('pointermove',e=>{ if(!drag) return; const k=L.W/cv.clientWidth; tf.ox=drag.ox+(e.clientX-drag.x)*k; tf.oy=drag.oy+(e.clientY-drag.y)*k; clampTf(); draw(); });
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{ drag=null; cv.classList.remove('drag'); }));
+cv.addEventListener('wheel',e=>{ if(!media) return; e.preventDefault(); setZoom(tf.zoom*(e.deltaY<0?1.05:1/1.05)); },{passive:false});
+function setZoom(z){ const old=tf.zoom; tf.zoom=Math.max(1,Math.min(4,z)); tf.ox*=tf.zoom/old; tf.oy*=tf.zoom/old; clampTf(); $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; draw(); }
+$('zoom').oninput=e=>setZoom(e.target.value/100);
+$('fit').onclick=()=>{ resetTf(); draw(); };
+
+// ===== 檔案拖放 =====
+const drop=$('drop');
+drop.onclick=()=>$('file').click();
+$('file').onchange=e=>{ addFiles(e.target.files); e.target.value=''; };
+$('replace').onchange=e=>{ if(e.target.files[0]) replaceCurrent(e.target.files[0]); e.target.value=''; };
+$('swap').onclick=()=>$('replace').click();
+$('mvL').onclick=()=>movePage(-1); $('mvR').onclick=()=>movePage(1);
+['dragover','dragenter'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault(); drop.classList.add('hover');}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault(); drop.classList.remove('hover');}));
+document.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+
+// ===== 文字控制 =====
+['title','sub','bar','barColor','shadow'].forEach(id=>$(id).addEventListener('input',draw));
+$('fs').oninput=e=>{ $('fsV').textContent=e.target.value+'%'; draw(); };
+$('ty').oninput=e=>{ $('tyV').textContent=e.target.value; draw(); };
+
+// ===== 影片播放控制 =====
+$('play').onclick=()=>{ const v=media.el; if(v.paused){v.play(); $('play').textContent='暫停影片'; loop();} else {v.pause(); $('play').textContent='播放影片';} };
+$('mute').onclick=()=>{ const v=media.el; v.muted=!v.muted; $('mute').textContent=v.muted?'開聲音':'靜音'; };
+
+// ===== 輸出 =====
+function fileBase(){ const t=($('title').value.split('\n')[0]||'圖卡').trim().slice(0,20).replace(/[\\/:*?"<>|]/g,''); return `${L.name}_${t||'圖卡'}`; }
+let dlApi; const dlReady = (window.claude && window.claude.use) ? window.claude.use('downloads').then(d=>dlApi=d).catch(()=>dlApi=null) : Promise.resolve(dlApi=null);
+async function download(blob, name){
+  await dlReady;
+  if(dlApi){
+    try{ await dlApi.save({filename:name, data:blob}); status('已下載'); setTimeout(()=>status(''),1500); }
+    catch(e){ status(e && e.code==='declined' ? '' : '下載沒有成功，請再按一次'); if(e&&e.code!=='declined') setTimeout(()=>status(''),3000); }
+    return;
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function status(t){ const s=$('status'); s.textContent=t; s.style.display=t?'block':'none'; }
+$('exportPng').onclick=()=>{ if(!window.fontsReady){ status('字體還在載入，請稍等幾秒再下載'); setTimeout(()=>status(''),2500); return; } draw(); cv.toBlob(b=>download(b, fileBase()+'.png'),'image/png'); };
+
+// 無壓縮 ZIP（PNG 本身已壓縮），檔名用 UTF-8
+const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=CRC[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function makeZip(files){ // files: [{name, data:Uint8Array}]
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)), dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  for(const f of files){
+    const nm=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint16(10,dt,true); h.setUint16(12,dd,true); h.setUint32(14,crc,true); h.setUint32(18,sz,true); h.setUint32(22,sz,true); h.setUint16(26,nm.length,true); h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer), nm, f.data);
+    const c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true);
+    c.setUint16(12,dt,true); c.setUint16(14,dd,true); c.setUint32(16,crc,true); c.setUint32(20,sz,true); c.setUint32(24,sz,true); c.setUint16(28,nm.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer), nm); off+=30+nm.length+sz;
+  }
+  const cdSize=central.reduce((a,b)=>a+b.length,0);
+  const e=new DataView(new ArrayBuffer(22)); e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,cdSize,true); e.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+const toPng=()=>new Promise(r=>cv.toBlob(b=>b.arrayBuffer().then(a=>r(new Uint8Array(a))),'image/png'));
+$('exportAll').onclick=async()=>{
+  if(!window.fontsReady){ status('字體還在載入，請稍等幾秒再下載'); setTimeout(()=>status(''),2500); return; }
+  if(recording) return;
+  snap(); const back=cur, list=pages.map((p,i)=>({p,i})).filter(x=>x.p.media);
+  const imgs=list.filter(x=>x.p.media.type==='image'), vids=list.length-imgs.length;
+  if(!imgs.length){ status('影片請用「下載高清影片 MP4」逐支下載'); setTimeout(()=>status(''),3000); return; }
+  document.querySelectorAll('aside button').forEach(b=>b.disabled=true);
+  const out=[]; let k=0;
+  for(const {p,i} of imgs){
+    k++; status(`打包中 ${k} / ${imgs.length}`);
+    cur=i; media=p.media; tf={...p.tf}; writeForm(p.form); L=p.L; cv.width=L.W; cv.height=L.H; draw();
+    out.push({name:`${String(i+1).padStart(2,'0')}_${p.L.name}.png`, data:await toPng()});
+  }
+  showPageNoSnap(back);
+  document.querySelectorAll('aside button').forEach(b=>b.disabled=false); renderPages(); updateMediaUI();
+  const first=(pages.find(p=>p.L.title&&p.form.title.trim())?.form.title.split('\n')[0]||'圖卡').trim().slice(0,20).replace(/[\\/:*?"<>|]/g,'');
+  status(vids?`已打包 ${imgs.length} 張；${vids} 支影片請另外下載`:'');
+  await download(makeZip(out), `${first}_${imgs.length}張.zip`);
+  if(vids) setTimeout(()=>status(''),3500);
+};
+
+let audioCtx=null, audioDest=null;
+$('exportVid').onclick=async()=>{
+  if(!media||media.type!=='video'||recording) return;
+  const v=media.el;
+  const types=['video/mp4;codecs=avc3.640028,mp4a.40.2','video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+  const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  if(!mime){ status('這個瀏覽器不支援錄製影片，請改用 Chrome 或 Safari'); return; }
+  const stream=cv.captureStream(30);
+  try{
+    if(!audioCtx){ audioCtx=new AudioContext(); const src=audioCtx.createMediaElementSource(v); audioDest=audioCtx.createMediaStreamDestination(); src.connect(audioDest); src.connect(audioCtx.destination); }
+    await audioCtx.resume();
+    audioDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  }catch(e){ console.warn('audio',e); }
+  const rec=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:25_000_000, audioBitsPerSecond:192_000});
+  const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=()=>{ recording=false; v.loop=true; v.muted=true; $('mute').textContent='開聲音'; status('');
+    const ext=mime.includes('mp4')?'mp4':'webm'; download(new Blob(chunks,{type:mime.split(';')[0]}), fileBase()+'.'+ext);
+    document.querySelectorAll('aside button').forEach(b=>b.disabled=false); };
+  recording=true; document.querySelectorAll('aside button').forEach(b=>b.disabled=true);
+  v.pause(); v.loop=false; v.currentTime=0; v.muted=false;
+  await new Promise(r=>v.onseeked=r);
+  rec.start(250); await v.play(); loop();
+  const tick=setInterval(()=>{ status(`錄製中 ${v.currentTime.toFixed(1)} / ${v.duration.toFixed(1)} 秒`); },200);
+  v.onended=()=>{ clearInterval(tick); rec.stop(); v.onended=null; v.play(); };
+};
+
+// ===== 啟動 =====
+(async()=>{
+  await Promise.all(['ush_fist','ush_wordmark','style_wordmark','style_dots','gradient','quote_white'].map(loadImg));
+  pages=[newPage(L,null,readForm())]; cur=0;
+  selectLayout(L); renderPages();
+  status('字體載入中…');
+  async function addFont(family, file, weight){
+    const buf = await fetch('fonts/'+file).then(r=>{ if(!r.ok) throw new Error(file); return r.arrayBuffer(); });
+    const f = new FontFace(family, buf, {weight:String(weight)}); await f.load(); document.fonts.add(f);
+  }
+  try{ await Promise.all([addFont('TitleSerif','title-serif-900.woff2',900), addFont('ZevHei','zevhei-400.woff2',400)]); }
+  catch(e){ console.warn(e); status('字體載入失敗，請重新整理'); return; }
+  window.fontsReady=true; status(''); draw();
+})();
+</script>
