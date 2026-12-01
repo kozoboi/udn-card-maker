@@ -169,7 +169,7 @@ html.locked body>*:not(#gate){visibility:hidden}
         <div class="row hide" id="coverImgRow"><label>封面圖</label><button class="ghost" id="coverPick">選擇圖片</button><span class="hint" style="margin:0" id="coverImgName">還沒選</span></div>
         <input type="file" id="coverFile" accept="image/*" class="hide">
         <div class="btns hide" id="coverBtns" style="margin-top:8px"><button class="ghost" id="coverShow">預覽封面</button><button class="ghost" id="coverPng">下載封面 PNG</button></div>
-        <div class="hint">封面會套上同一個版型（標題、logo 都在），寫進下載的 MP4 檔案裡：放在電腦桌面或資料夾時，縮圖就顯示這張封面。影片內容不變，一樣從第一格開始播。</div>
+        <div class="hint">封面會套上同一個版型（標題、logo 都在），下載時和 CapCut 一樣放在影片最前面 3 格（0.1 秒），手機、IG、臉書和電腦桌面的縮圖都會是這張封面，播放時只閃一瞬間。</div>
       </div>
     </div>
   </section>
@@ -803,9 +803,19 @@ $('exportVid').onclick=async()=>{
   recording=true; document.querySelectorAll('aside button').forEach(b=>b.disabled=true);
   v.pause(); v.loop=false; v.muted=false;
   await new Promise(r=>{ v.onseeked=()=>{ v.onseeked=null; r(); }; v.currentTime=0; });
-  coverOn=false; draw(); // 先畫出第一格並等畫面更新，避免成品第一格殘留上一個畫面
-  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); draw();
-  rec.start(250); await v.play(); loop();
+  const nextPaint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  if(media.cover){
+    // 照 CapCut 做法（2026-12-01 拆解使用者的 CapCut 成品確認）：片頭放 3 格封面＝0.1 秒、靜音，接著正片。
+    // 手機相簿、IG、臉書抓第一格當縮圖，所以會顯示封面；播放時只閃一瞬間。
+    coverOn=true; draw(); await nextPaint(); draw();
+    rec.start(250);
+    const t0=performance.now(); await new Promise(r=>{ const f=()=>{ draw(); performance.now()-t0>=70 ? r() : requestAnimationFrame(f); }; f(); });
+    coverOn=false; draw();
+  } else {
+    coverOn=false; draw(); await nextPaint(); draw(); // 先畫出第一格並等畫面更新，避免成品第一格殘留上一個畫面
+    rec.start(250);
+  }
+  await v.play(); loop();
   const tick=setInterval(()=>{ status(`錄製中 ${v.currentTime.toFixed(1)} / ${v.duration.toFixed(1)} 秒`); },200);
   v.onended=()=>{ clearInterval(tick); rec.stop(); v.onended=null; v.play(); };
 };
