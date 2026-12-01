@@ -6,7 +6,7 @@
 <title>娛樂生活社群圖卡 同事版</title>
 <style>
 /* 設計系統：噓星聞黃底＋方格紙；所有容器統一「白底、2px 黑框、黑色偏移陰影」；強調色只用黃與黑 */
-:root{--y:#ffde59;--y-deep:#ffd522;--ink:#141414;--mute:#6f6a5c;--card:#fff;--soft:#fff8d9;--r:14px;--bd:2px solid var(--ink);--sh:5px 5px 0 var(--ink)}
+:root{--y:#ffde59;--y-deep:#ffd522;--ink:#141414;--mute:#6f6a5c;--card:#fff;--panel:#fff4c1;--soft:#fff8d9;--r:14px;--bd:2px solid var(--ink);--sh:5px 5px 0 var(--ink)}
 *{box-sizing:border-box}
 :root{color-scheme:light}
 textarea,input,select,button{color:var(--ink)}
@@ -21,7 +21,7 @@ header .brands{margin-left:auto;display:flex;align-items:center;gap:16px}
 header .brands img{display:block}
 header .brands .sep{width:1px;height:22px;background:rgba(255,255,255,.3)}
 main{display:grid;grid-template-columns:372px 1fr;gap:24px;padding:24px;height:calc(100vh - 62px)}
-.card{background:var(--card);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
+.card{background:var(--panel);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
 aside{overflow:auto;padding:6px 20px;counter-reset:step}
 section:not(.hide){counter-increment:step}
 section h2 b::before{content:counter(step)}
@@ -82,7 +82,7 @@ details.paste{margin-top:10px;font-size:13px}
 details.paste summary{cursor:pointer;color:var(--mute);font-weight:600}
 details.paste textarea{margin-top:8px;min-height:110px;font-size:13px}
 .ai-out{display:flex;flex-direction:column;gap:12px;margin-top:12px}
-.ai-card{border:var(--bd);border-radius:10px;padding:12px;background:var(--soft)}
+.ai-card{border:var(--bd);border-radius:10px;padding:12px;background:var(--card)}
 .ai-card h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
 .ai-card .tag{font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--ink);color:var(--y)}
 .ai-card textarea.post{min-height:150px;font-size:14px;line-height:1.6}
