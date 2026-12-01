@@ -105,7 +105,7 @@ html.locked body>*:not(#gate){visibility:hidden}
 </style>
 <script>
 (function(){
-  var H='9f059fd151c33a3174daddfd6a25f23f026dae4db7101317b22b70cc19c6c45b', K='udnCardGate';
+  var H='bdd96196c4de45edaa7932dff16c037de77658a0dfa6f9c0b5ba68368614c75b', K='udnCardGate';
   try{ if(localStorage.getItem(K)===H) return; }catch(e){}
   document.documentElement.classList.add('locked');
   function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
