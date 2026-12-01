@@ -93,6 +93,7 @@ details.paste textarea{margin-top:8px;min-height:110px;font-size:13px}
 .sug button{flex:none;padding:4px 9px;font-size:12px}
 .sw{width:22px;height:22px;border-radius:6px;border:2px solid var(--ink);flex:none}
 .row select.csel{flex:1}
+.btns .tbc{padding:4px 8px;font-size:12px}
 .hide{display:none!important}
 @media (max-width:860px){main{grid-template-columns:1fr;height:auto;padding:14px;gap:14px}header .brands{display:none}.stage{order:-1;padding:18px;min-height:0}.stage .spark{display:none}}
 </style>
@@ -181,6 +182,22 @@ html.locked body>*:not(#gate){visibility:hidden}
     <h2><b></b>小標</h2>
     <input type="text" id="sub" value="第7任James Bond，那龐德女郎呢？">
   </section>
+  <section id="textSec" class="hide">
+    <h2><b></b>標題與內文<em>style文字版</em></h2>
+    <input type="text" id="tbTitle" value="亞冠賽的特色，磨練職棒潛力新生代">
+    <div class="row"><label>標題顏色</label><input type="color" id="tbColor" value="#c0fc72"><span class="btns"><button class="ghost tbc" type="button" data-c="#c0fc72" style="background:#c0fc72">萊姆</button><button class="ghost tbc" type="button" data-c="#7ed85a" style="background:#7ed85a">綠</button><button class="ghost tbc" type="button" data-c="#ffde59" style="background:#ffde59">黃</button><button class="ghost tbc" type="button" data-c="#f7a8c8" style="background:#f7a8c8">粉</button><button class="ghost tbc" type="button" data-c="#ffffff">白</button></span></div>
+    <div class="row"><label>標題字體</label><select id="tbTFont"><option value="serif">思源宋體 超粗（預設）</option><option value="mantou">饅頭黑體</option><option value="zev">宙黑體</option></select></div>
+    <div class="row"><label>標題字級</label><input type="range" id="tbTs" min="60" max="160" value="100"><output id="tbTsV">100%</output></div>
+    <textarea id="tbBody" style="min-height:150px;margin-top:12px" placeholder="內文：空一行就是分段">亞洲職棒冠軍爭霸賽（亞冠賽）是由日職（NPB）、韓國職棒（KBO）與中華職棒（CPBL）共同發起主辦的跨國職業棒球賽事，自2023年第二屆起加入澳洲職棒（ABL）成為四國對抗賽。亞冠賽每三年舉辦一次。
+
+亞冠賽的核心宗旨是挖掘與磨練各國職棒年輕潛力股，為未來國家隊戰力儲備戰力。</textarea>
+    <div class="row"><label>內文字體</label><select id="tbBFont"><option value="sys">一般黑體（預設）</option><option value="zev">宙黑體</option></select></div>
+    <div class="row"><label>內文字級</label><input type="range" id="tbBs" min="70" max="140" value="100"><output id="tbBsV">100%</output></div>
+    <div class="row"><label>整塊上下</label><input type="range" id="tbY" min="-900" max="40" value="0"><output id="tbYV">0</output></div>
+    <div class="row"><label>標題與內文距離</label><input type="range" id="tbGap" min="-20" max="300" value="0"><output id="tbGapV">0</output></div>
+    <div class="row"><label>底部加深</label><input type="range" id="tbDark" min="0" max="100" value="60"><output id="tbDarkV">60%</output></div>
+    <div class="hint">文字左右邊界對齊 udnSTYLE 的 u，不會超出。字太多時會自動往上長；照片太亮看不清楚時，把「底部加深」調高。</div>
+  </section>
   <section>
     <h2><b></b>下載</h2>
     <div class="btns full"><button class="act" id="exportPng">下載這一頁 PNG</button><button class="act" id="exportVid" disabled>下載高清影片 MP4</button></div>
@@ -227,6 +244,10 @@ const LAYOUTS = [
     logos:[{img:'ush_fist', x:484.56, y:1105.91, w:110.88, h:110.88}]},
   {id:'style34in', group:'3:4 內頁', name:'style內頁版', brand:'style', W:1080, H:1350, grad:'34',
     logos:[{img:'style_dots', x:470.36, y:1154.23, w:139.29, h:79.68}]},
+  // style文字版：udnSTYLE 字標位置量自使用者範例；文字左右邊界＝字標「u」的左緣，右邊對稱
+  {id:'style34text', group:'3:4 內頁', name:'style文字版', brand:'style', W:1080, H:1350, grad:null,
+    logos:[{img:'style_wordmark', x:42.05, y:66.6, w:256.21, h:83.93}],
+    text:{x0:68.4, x1:1011.6, bottom:1282, titleEm:48, bodyEm:30, lh:1.55, para:0.55, gap:24}},
 ];
 
 // ===== 狀態 =====
@@ -244,6 +265,8 @@ const DARK_EDGE='#1A1420';
 const RPAL={'橘':['#E86C12','#fff'],'紅':['#D9201A','#fff'],'黑':['#111111','#fff'],'粉':['#E767B2','#fff'],'紫':['#B85CE8','#fff'],'綠':['#5ACC8C','#fff'],'藍':['#40A0F0','#fff'],
   '黃':['#F3F41B',DARK_EDGE],'米':['#F2C99A',DARK_EDGE],'淺藍':['#BDEFF2',DARK_EDGE],'白':['#FFFFFF',DARK_EDGE]};
 const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}};
+const TB_IDS=["tbTitle", "tbColor", "tbTFont", "tbTs", "tbBody", "tbBFont", "tbBs", "tbY", "tbGap", "tbDark"];
+function tbOutputs(){ $('tbTsV').textContent=$('tbTs').value+'%'; $('tbBsV').textContent=$('tbBs').value+'%'; $('tbYV').textContent=$('tbY').value; $('tbGapV').textContent=$('tbGap').value; $('tbDarkV').textContent=$('tbDark').value+'%'; }
 const R_DEFAULT={rFont:'mantou', rc1:'橘', rc2:'黑', rc3:'紅', rHi:'紅'};
 
 function loadImg(name, tries=4){ return new Promise((ok,err)=>{ const i=new Image(); i.onload=()=>{IMG[name]=i;ok()};
@@ -265,6 +288,7 @@ function selectLayout(l, restoring){
   cv.width=L.W; cv.height=L.H; fitFrame();
   $('titleSec').classList.toggle('hide', !L.title);
   $('subSec').classList.toggle('hide', !L.sub);
+  $('textSec').classList.toggle('hide', !L.text);
   const isReels=L.title?.style==='reels';
   $('reelsCtl').classList.toggle('hide', !isReels);
   document.querySelectorAll('.classicCtl').forEach(r=>r.classList.toggle('hide', isReels));
@@ -325,9 +349,9 @@ function loadMedia(f){
     }
   });
 }
-function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, rFont:$('rFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked}; }
+function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, rFont:$('rFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked, tb:Object.fromEntries(TB_IDS.map(id=>[id,$(id).value]))}; }
 function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').value=f.fs; $('fsV').textContent=f.fs+'%'; $('ty').value=f.ty; $('tyV').textContent=f.ty;
-  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('shadow').checked=f.shadow; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); setReels(f); }
+  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('shadow').checked=f.shadow; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); setReels(f); if(f.tb) TB_IDS.forEach(id=>{ if(f.tb[id]!=null) $(id).value=f.tb[id]; }); tbOutputs(); }
 function setReels(f){ ['rFont','rc1','rc2','rc3','rHi'].forEach(id=>{ $(id).value=f[id]??R_DEFAULT[id]; }); $('rEq').checked=!!f.rEq; swatches(); }
 function swatches(){ ['rc1','rc2','rc3','rHi'].forEach(id=>{ $(id+'S').style.background=(RPAL[$(id).value]||RPAL['黑'])[0]; }); }
 function setBarCtl(bw,bh,bdy){ $('bw').value=bw; $('bwV').textContent=bw; $('bh').value=bh; $('bhV').textContent=bh+'%'; $('bdy').value=bdy; $('bdyV').textContent=bdy; document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide',!$('bar').checked||L?.title?.style==='reels')); }
@@ -438,6 +462,7 @@ function draw(){
   }
   // 6 小標
   if(L.sub) drawSub();
+  if(L.text) drawTextBlock();
   const p=pages[cur]; if(p){ const now=performance.now(); if(!p._t || now-p._t>250 || media?.type!=='video'){ p._t=now; drawThumb(p); } }
 }
 
@@ -510,6 +535,51 @@ function drawTitle(){
   if(T.quote){ const q=T.quote; ctx.drawImage(IMG.quote_white, q.x, top+q.dy, q.w, q.h); }
 }
 
+// ===== style文字版：小標題＋白字內文，底部漸層加深避免文字被圖吃掉 =====
+const TB_FONT={serif:['"TitleSerif"',900], mantou:['"Mantou"',400], zev:['"ZevHei"',400], sys:['-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif',400]};
+const NO_START=/^[，。、；：！？）」』》〉】…—,.;:!?)\]％%]/;
+function wrapText(text, maxW){ // 中文逐字、英數整個字，標點不放行首
+  const out=[];
+  for(const para of text.split('\n')){
+    const toks=para.match(/[A-Za-z0-9@#&'’\-_.\/]+|\s+|./gu)||[];
+    let line='';
+    for(const t of toks){
+      if(!line && /^\s+$/.test(t)) continue;
+      const tryL=line+t;
+      if(ctx.measureText(tryL).width<=maxW || !line || NO_START.test(t)) line=tryL;
+      else { out.push(line.trimEnd()); line=/^\s+$/.test(t)?'':t; }
+    }
+    out.push(line.trimEnd());
+  }
+  return out;
+}
+function drawTextBlock(){
+  const X=L.text, maxW=X.x1-X.x0;
+  const title=$('tbTitle').value.trim(), body=$('tbBody').value.replace(/\r/g,'').trim();
+  const [tf,tw]=TB_FONT[$('tbTFont').value]||TB_FONT.serif, [bf,bw]=TB_FONT[$('tbBFont').value]||TB_FONT.sys;
+  const tEm=X.titleEm*$('tbTs').value/100, bEm=X.bodyEm*$('tbBs').value/100;
+  // 先算內文行（空一行＝分段）
+  setFont(bEm,bf,bw); ctx.letterSpacing='0px';
+  const paras=body?body.split(/\n\s*\n/):[];
+  const lines=[]; paras.forEach((p,i)=>{ if(i) lines.push(null); wrapText(p.replace(/\n/g,''),maxW).forEach(l=>lines.push(l)); });
+  const bLH=bEm*X.lh, bH=lines.reduce((a,l)=>a+(l===null?bEm*X.para:bLH),0);
+  setFont(tEm,tf,tw); const tLines=title?wrapText(title,maxW):[]; const tLH=tEm*1.3, tH=tLines.length*tLH;
+  const gap=(title&&lines.length)?X.gap+Number($('tbGap').value):0;
+  const bottom=X.bottom+Number($('tbY').value), top=bottom-bH-gap-tH;
+  // 底部加深：從文字上方 260px 開始漸層到底
+  const d=$('tbDark').value/100;
+  if(d>0 && (title||lines.length)){ const g0=Math.max(0,top-260), gr=ctx.createLinearGradient(0,g0,0,L.H);
+    gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(Math.min(.99,(top-g0)/(L.H-g0)),`rgba(0,0,0,${(d*0.8).toFixed(3)})`); gr.addColorStop(1,`rgba(0,0,0,${d.toFixed(3)})`);
+    ctx.fillStyle=gr; ctx.fillRect(0,g0,L.W,L.H-g0); }
+  ctx.save(); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.shadowColor='rgba(0,0,0,.35)'; ctx.shadowBlur=6; ctx.shadowOffsetY=2;
+  let y=top;
+  setFont(tEm,tf,tw); ctx.fillStyle=$('tbColor').value;
+  tLines.forEach(l=>{ ctx.fillText(l, X.x0, y+tEm*0.98); y+=tLH; });
+  y+=gap; setFont(bEm,bf,bw); ctx.fillStyle='#fff';
+  lines.forEach(l=>{ if(l===null){ y+=bEm*X.para; return; } ctx.fillText(l, X.x0, y+bEm*1.12); y+=bLH; });
+  ctx.restore();
+}
 function drawSub(){
   const S=L.sub, txt=$('sub').value.trim();
   setFont(S.size,SUB_FONT,400); ctx.letterSpacing=(0.05*S.size).toFixed(2)+'px';
@@ -549,6 +619,8 @@ document.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
 ['title','sub','bar','barColor','shadow'].forEach(id=>$(id).addEventListener('input',draw));
 document.querySelectorAll('.csel').forEach(sel=>{ Object.keys(RPAL).forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n+'色'; sel.appendChild(o); }); });
 setReels(R_DEFAULT);
+TB_IDS.forEach(id=>$(id).addEventListener('input',()=>{ tbOutputs(); draw(); }));
+document.querySelectorAll('.tbc').forEach(b=>b.onclick=()=>{ $('tbColor').value=b.dataset.c; draw(); });
 ['rFont','rc1','rc2','rc3','rHi','rEq'].forEach(id=>$(id).addEventListener('change',()=>{ swatches(); draw(); }));
 document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{ const [a,c,d]=b.dataset.preset.split(','); $('rc1').value=a; $('rc2').value=c; $('rc3').value=d; $('rHi').value=d==='紅'?'紅':'紅'; swatches(); draw(); });
 $('fs').oninput=e=>{ $('fsV').textContent=e.target.value+'%'; draw(); };
