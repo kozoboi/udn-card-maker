@@ -211,7 +211,8 @@ html.locked body>*:not(#gate){visibility:hidden}
     <h2><b></b>下載</h2>
     <div class="btns full"><button class="act" id="exportPng">下載這一頁 PNG</button><button class="act" id="exportVid" disabled>下載高清影片 MP4</button></div>
     <div class="btns full" style="margin-top:8px"><button class="act" id="exportAll" disabled>全部下載 ZIP</button></div>
-    <div class="hint" id="vidHint">放入影片後，就能下載套好版型的高清影片（1080p，含原聲）。</div>
+    <div class="row" style="margin-top:8px"><label>影片聲音</label><input type="checkbox" id="vidAudio" checked><span class="hint" style="margin:0" id="vidAudioHint">下載的影片含原聲</span></div>
+    <div class="hint" id="vidHint">放入影片後，就能下載套好版型的高清影片（1080p）。取消勾選「影片聲音」，下載的就是無聲影片，錄製時喇叭也不會出聲。</div>
   </section>
   <div class="deco-foot" aria-hidden="true"><img src="assets/deco_hand_l.png" alt="" style="width:78px"></div>
 </aside>
@@ -644,6 +645,7 @@ $('barReset').onclick=()=>{ setBarCtl(0,100,0); draw(); };
 
 // ===== 影片播放控制 =====
 $('play').onclick=()=>{ const v=media.el; if(v.paused){v.play(); $('play').textContent='暫停影片'; loop();} else {v.pause(); $('play').textContent='播放影片';} };
+$('vidAudio').onchange=()=>{ $('vidAudioHint').textContent=$('vidAudio').checked?'下載的影片含原聲':'下載無聲影片'; };
 $('mute').onclick=()=>{ const v=media.el; v.muted=!v.muted; $('mute').textContent=v.muted?'開聲音':'靜音'; };
 
 // ===== 輸出 =====
@@ -707,22 +709,24 @@ $('exportVid').onclick=async()=>{
   if(!media||media.type!=='video'||recording) return;
   const v=media.el;
   // 一定要 avc1：avc3 在 iPhone／Mac（QuickTime、相簿）只有聲音沒畫面（2026-12-01 使用者回報）
-  const types=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+  const withAudio=$('vidAudio').checked;
+  const types=withAudio ? ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm']
+    : ['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.4d0028','video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
   const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
   if(!mime){ status('這個瀏覽器不支援錄製影片，請改用 Chrome 或 Safari'); return; }
   const stream=cv.captureStream(30);
-  try{
+  if(withAudio) try{
     if(!audioCtx){ audioCtx=new AudioContext(); const src=audioCtx.createMediaElementSource(v); audioDest=audioCtx.createMediaStreamDestination(); src.connect(audioDest); src.connect(audioCtx.destination); }
     await audioCtx.resume();
     audioDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
   }catch(e){ console.warn('audio',e); }
-  const rec=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:25_000_000, audioBitsPerSecond:192_000});
+  const rec=new MediaRecorder(stream, withAudio ? {mimeType:mime, videoBitsPerSecond:25_000_000, audioBitsPerSecond:192_000} : {mimeType:mime, videoBitsPerSecond:25_000_000});
   const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   rec.onstop=()=>{ recording=false; v.loop=true; v.muted=true; $('mute').textContent='開聲音'; status('');
     const ext=mime.includes('mp4')?'mp4':'webm'; download(new Blob(chunks,{type:mime.split(';')[0]}), fileBase()+'.'+ext);
     document.querySelectorAll('aside button').forEach(b=>b.disabled=false); };
   recording=true; document.querySelectorAll('aside button').forEach(b=>b.disabled=true);
-  v.pause(); v.loop=false; v.currentTime=0; v.muted=false;
+  v.pause(); v.loop=false; v.currentTime=0; v.muted=!withAudio;
   await new Promise(r=>v.onseeked=r);
   rec.start(250); await v.play(); loop();
   const tick=setInterval(()=>{ status(`錄製中 ${v.currentTime.toFixed(1)} / ${v.duration.toFixed(1)} 秒`); },200);
