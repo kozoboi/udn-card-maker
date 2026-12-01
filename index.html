@@ -695,7 +695,8 @@ let audioCtx=null, audioDest=null;
 $('exportVid').onclick=async()=>{
   if(!media||media.type!=='video'||recording) return;
   const v=media.el;
-  const types=['video/mp4;codecs=avc3.640028,mp4a.40.2','video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+  // 一定要 avc1：avc3 在 iPhone／Mac（QuickTime、相簿）只有聲音沒畫面（2026-12-01 使用者回報）
+  const types=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
   const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
   if(!mime){ status('這個瀏覽器不支援錄製影片，請改用 Chrome 或 Safari'); return; }
   const stream=cv.captureStream(30);
