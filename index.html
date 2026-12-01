@@ -159,7 +159,10 @@ html.locked body>*:not(#gate){visibility:hidden}
 羅伯派汀森搶下天價片酬獲青睞</textarea>
     <div class="row"><label>字級</label><input type="range" id="fs" min="70" max="130" value="100"><output id="fsV">100%</output></div>
     <div class="row"><label>上下位置</label><input type="range" id="ty" min="-400" max="200" value="0"><output id="tyV">0</output></div>
-    <div class="row"><label>第一行色塊</label><input type="checkbox" id="bar"><input type="color" id="barColor" value="#ffd522"></div>
+    <div class="row"><label>第一行色塊</label><input type="checkbox" id="bar"><input type="color" id="barColor" value="#ffd522"><button class="ghost" id="barReset" type="button" style="margin-left:auto;font-size:12px;padding:4px 10px">色塊還原</button></div>
+    <div class="row barCtl"><label>色塊寬度</label><input type="range" id="bw" min="-80" max="200" value="0"><output id="bwV">0</output></div>
+    <div class="row barCtl"><label>色塊高度</label><input type="range" id="bh" min="30" max="250" value="100"><output id="bhV">100%</output></div>
+    <div class="row barCtl"><label>色塊上下</label><input type="range" id="bdy" min="-80" max="80" value="0"><output id="bdyV">0</output></div>
     <div class="row"><label>文字陰影</label><input type="checkbox" id="shadow" checked></div>
   </section>
   <section id="subSec">
@@ -201,7 +204,7 @@ const LAYOUTS = [
     divider:{y:1161.35, color:'#ffffff', mark:{img:'ush_wordmark', x:461.75, y:1127.14, w:156.49, h:68.41}}},
   {id:'style34', group:'3:4 首頁', name:'style首頁版', brand:'style', W:1080, H:1350, grad:'34',
     logos:[{img:'style_wordmark', x:42.05, y:54.57, w:256.21, h:83.93},{img:'style_dots', x:902.36, y:56.69, w:139.29, h:79.68}],
-    title:{bottom:1125, maxW:1028, size:73.33, lh:1.35, ls:-0.03, bar:false, barColor:'#6f5972', barA:0.50, barB:0.54, barPad:16,
+    title:{bottom:1125, maxW:1028, size:73.33, lh:1.35, ls:-0.03, bar:true, barColor:'#6f5972', barA:0.44, barB:0.57, barPad:16,
       quote:{x:874.72, dy:-83.05, w:97.28, h:76.05}},
     sub:{y:1161.35, size:37.33, boxH:53.01, x0:96.25, x1:960.25}},
   {id:'ush34in', group:'3:4 內頁', name:'噓星聞內頁版', brand:'ush', W:1080, H:1350, grad:'34',
@@ -240,7 +243,7 @@ function selectLayout(l, restoring){
   cv.width=L.W; cv.height=L.H; fitFrame();
   $('titleSec').classList.toggle('hide', !L.title);
   $('subSec').classList.toggle('hide', !L.sub);
-  if(L.title && !restoring){ $('bar').checked = L.title.bar; $('barColor').value = L.title.barColor; }
+  if(L.title && !restoring){ $('bar').checked = L.title.bar; $('barColor').value = L.title.barColor; setBarCtl(0,100,0); }
   if(aspectChanged && !restoring) resetTf();
   updateMediaUI(); draw();
 }
@@ -278,9 +281,10 @@ function loadMedia(f){
     }
   });
 }
-function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, shadow:$('shadow').checked}; }
+function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked}; }
 function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').value=f.fs; $('fsV').textContent=f.fs+'%'; $('ty').value=f.ty; $('tyV').textContent=f.ty;
-  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('shadow').checked=f.shadow; }
+  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('shadow').checked=f.shadow; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); }
+function setBarCtl(bw,bh,bdy){ $('bw').value=bw; $('bwV').textContent=bw; $('bh').value=bh; $('bhV').textContent=bh+'%'; $('bdy').value=bdy; $('bdyV').textContent=bdy; document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide',!$('bar').checked)); }
 function snap(){ if(pages[cur]) Object.assign(pages[cur], {L, media, tf:{...tf}, form:readForm()}); }
 function newPage(lay, m, form){ const c=document.createElement('canvas'); return {L:lay, media:m, tf:coverTf(lay,m), form:{...form}, thumb:c}; }
 function showPage(i){
@@ -402,8 +406,9 @@ function drawTitle(){
   // 第一行色塊
   if($('bar').checked){
     setFont(sizes[0],TITLE_FONT,900); const w=ctx.measureText(lines[0]).width;
-    ctx.fillStyle=$('barColor').value; const pad=T.barPad;
-    ctx.fillRect(L.W/2+(T.textShift||0)+(T.barShift||0)-w/2-pad, y+lhs[0]*T.barA, w+pad*2, lhs[0]*T.barB);
+    ctx.fillStyle=$('barColor').value; const pad=Math.max(-w/2+4, T.barPad+Number($('bw').value));
+    const h0=lhs[0]*T.barB, h=h0*$('bh').value/100, cy=y+lhs[0]*T.barA+h0/2+Number($('bdy').value);
+    ctx.fillRect(L.W/2+(T.textShift||0)+(T.barShift||0)-w/2-pad, cy-h/2, w+pad*2, h);
   }
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff';
   lines.forEach((s,i)=>{
@@ -457,6 +462,11 @@ document.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
 ['title','sub','bar','barColor','shadow'].forEach(id=>$(id).addEventListener('input',draw));
 $('fs').oninput=e=>{ $('fsV').textContent=e.target.value+'%'; draw(); };
 $('ty').oninput=e=>{ $('tyV').textContent=e.target.value; draw(); };
+$('bw').oninput=e=>{ $('bwV').textContent=e.target.value; draw(); };
+$('bh').oninput=e=>{ $('bhV').textContent=e.target.value+'%'; draw(); };
+$('bdy').oninput=e=>{ $('bdyV').textContent=e.target.value; draw(); };
+$('bar').addEventListener('change',()=>setBarCtl($('bw').value,$('bh').value,$('bdy').value));
+$('barReset').onclick=()=>{ setBarCtl(0,100,0); draw(); };
 
 // ===== 影片播放控制 =====
 $('play').onclick=()=>{ const v=media.el; if(v.paused){v.play(); $('play').textContent='暫停影片'; loop();} else {v.pause(); $('play').textContent='播放影片';} };
