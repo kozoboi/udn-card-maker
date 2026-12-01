@@ -6,14 +6,14 @@
 <title>娛樂生活社群圖卡 同事版</title>
 <style>
 /* 設計系統：噓星聞黃底＋方格紙；所有容器統一「白底、2px 黑框、黑色偏移陰影」；強調色只用黃與黑 */
-:root{--y:#ffde59;--y-deep:#ffd522;--ink:#141414;--mute:#6f6a5c;--card:#fff;--panel:#f5b935;--soft:#fff8d9;--r:14px;--bd:2px solid var(--ink);--sh:5px 5px 0 var(--ink)}
+:root{--y:#ffde59;--y-deep:#ffd522;--ink:#141414;--mute:#6f6a5c;--card:#fff;--panel:#ffde59;--soft:#fff8d9;--r:14px;--bd:2px solid var(--ink);--sh:5px 5px 0 var(--ink)}
 *{box-sizing:border-box}
 :root{color-scheme:light}
 textarea,input,select,button{color:var(--ink)}
 textarea::placeholder,input::placeholder{color:#9a937f}
 body{margin:0;color:var(--ink);font:14px/1.5 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;min-height:100vh;
-  background-color:var(--y);
-  background-image:linear-gradient(rgba(214,138,20,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(214,138,20,.22) 1px,transparent 1px);
+  background-color:#f5b935;
+  background-image:linear-gradient(rgba(150,90,0,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(150,90,0,.2) 1px,transparent 1px);
   background-size:28px 28px}
 header{background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:var(--bd)}
 header h1{font-family:"TitleSerif",serif;font-weight:900;font-size:22px;margin:0;letter-spacing:.06em}
@@ -34,7 +34,7 @@ section h2 em{font-style:normal;font-weight:400;font-size:12px;color:var(--mute)
 .layouts .grp{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.1em;margin-top:2px}
 .layouts button{display:flex;align-items:center;gap:10px;border:var(--bd);background:var(--card);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:left;line-height:1.25}
 .layouts button:hover{background:var(--soft)}
-.layouts button.on{background:var(--y);box-shadow:3px 3px 0 var(--ink)}
+.layouts button.on{background:#f5b935;box-shadow:3px 3px 0 var(--ink)}
 .layouts button i{flex:none;display:block;border:2px solid var(--ink);border-radius:3px;background:var(--card)}
 .layouts button.on i{background:var(--ink)}
 .layouts button i.r916{width:16px;height:28px}.layouts button i.r34{width:21px;height:27px}
