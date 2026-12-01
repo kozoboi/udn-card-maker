@@ -26,13 +26,10 @@ main{display:grid;grid-template-columns:372px 1fr;gap:24px;padding:22px;margin:1
 header .tag{color:var(--y);font-weight:800;font-size:12px;letter-spacing:.42em;font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;margin-left:4px;opacity:.95}
 .stage .deco{position:absolute;pointer-events:none;user-select:none;z-index:0}
 .stage .d-jar{left:12px;bottom:10px;width:clamp(120px,14vw,230px)}
-.stage .d-hand{right:24px;top:20px;width:clamp(70px,7.5vw,120px);transform:rotate(10deg)}
-.stage .d-hand-s{left:32px;top:40%;width:clamp(40px,4vw,64px);transform:rotate(-14deg)}
 .stage .spark{z-index:0}
 .deco-foot{display:flex;justify-content:center;align-items:flex-end;gap:6px;padding:14px 0 6px}
 .deco-foot img{display:block;pointer-events:none}
 section:last-of-type{border-bottom:0}
-@media (max-width:1180px){.stage .d-hand-s{display:none}}
 .card{background:var(--panel);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
 aside{overflow:auto;padding:6px 20px;counter-reset:step}
 section:not(.hide){counter-increment:step}
@@ -216,10 +213,10 @@ html.locked body>*:not(#gate){visibility:hidden}
     <div class="btns full" style="margin-top:8px"><button class="act" id="exportAll" disabled>全部下載 ZIP</button></div>
     <div class="hint" id="vidHint">放入影片後，就能下載套好版型的高清影片（1080p，含原聲）。</div>
   </section>
-  <div class="deco-foot" aria-hidden="true"><img src="assets/deco_hands.png" alt="" style="width:86px"><img src="assets/deco_hand_s.png" alt="" style="width:40px;transform:rotate(12deg)"></div>
+  <div class="deco-foot" aria-hidden="true"><img src="assets/deco_hand_l.png" alt="" style="width:78px"></div>
 </aside>
 <div class="stage card" id="stage">
-  <img class="deco d-jar" src="assets/deco_jar.png" alt="" aria-hidden="true"><img class="deco d-hand" src="assets/deco_hand.png" alt="" aria-hidden="true"><img class="deco d-hand-s" src="assets/deco_hand_s.png" alt="" aria-hidden="true">
+  <img class="deco d-jar" src="assets/deco_jar.png" alt="" aria-hidden="true">
   <svg class="spark s1" viewBox="0 0 40 40"><path d="M20 0C21.5 12 28 18.5 40 20 28 21.5 21.5 28 20 40 18.5 28 12 21.5 0 20 12 18.5 18.5 12 20 0Z" fill="#ffffff" stroke="#141414" stroke-width="1.6"/></svg><svg class="spark s2" viewBox="0 0 40 40"><path d="M20 0C21.5 12 28 18.5 40 20 28 21.5 21.5 28 20 40 18.5 28 12 21.5 0 20 12 18.5 18.5 12 20 0Z" fill="#ffffff" stroke="#141414" stroke-width="1.6"/></svg>
   <div class="frame" id="frame"><canvas id="cv"></canvas></div>
   <div class="status" id="status"></div>
