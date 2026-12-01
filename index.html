@@ -92,7 +92,7 @@ details.paste textarea{margin-top:8px;min-height:110px;font-size:13px}
 .sug span{flex:1;min-width:0}
 .sug button{flex:none;padding:4px 9px;font-size:12px}
 .hide{display:none!important}
-@media (max-width:860px){main{grid-template-columns:1fr;height:auto}header .brands{display:none}}
+@media (max-width:860px){main{grid-template-columns:1fr;height:auto;padding:14px;gap:14px}header .brands{display:none}.stage{order:-1;padding:18px;min-height:0}.stage .spark{display:none}}
 </style>
 <style>
 #gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:#ffde59 repeating-linear-gradient(0deg,transparent 0 23px,rgba(20,20,20,.06) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(20,20,20,.06) 23px 24px)}
@@ -248,7 +248,7 @@ function selectLayout(l, restoring){
   updateMediaUI(); draw();
 }
 function fitFrame(){
-  const st=$('stage'); const aw=st.clientWidth-80, ah=(window.innerWidth>860?st.clientHeight:window.innerHeight*0.75)-80;
+  const st=$('stage'); const aw=st.clientWidth-80, ah=window.innerWidth>860?st.clientHeight-80:window.innerHeight*0.55;
   const s=Math.min(aw/L.W, ah/L.H, 1); const f=$('frame');
   f.style.width=(L.W*s)+'px'; f.style.height=(L.H*s)+'px';
 }
@@ -269,13 +269,30 @@ function clampTf(){
   const mx=Math.max(0,(dw-L.W)/2), my=Math.max(0,(dh-L.H)/2);
   tf.ox=Math.max(-mx,Math.min(mx,tf.ox)); tf.oy=Math.max(-my,Math.min(my,tf.oy));
 }
+const VID_EXT=/\.(mp4|mov|m4v|webm|3gp|3gpp|mkv|avi|hevc)$/i, IMG_EXT=/\.(jpe?g|png|gif|webp|heic|heif|avif|bmp)$/i;
+const isVideoFile=f=>f.type.startsWith('video/')||(!f.type&&VID_EXT.test(f.name));
+const isMediaFile=f=>/^(image|video)\//.test(f.type)||VID_EXT.test(f.name)||IMG_EXT.test(f.name);
+// 手機（尤其 iPhone Safari）不會預先載入影片畫面，所以不能等 loadeddata：
+// 影片要掛在頁面上、靜音＋playsinline，讀到長寬（loadedmetadata）就算載入成功，並主動播放取得畫面
+let vidBox=null;
 function loadMedia(f){
   return new Promise(ok=>{
     const url=URL.createObjectURL(f);
-    if(f.type.startsWith('video')){
-      const v=document.createElement('video'); v.src=url; v.loop=true; v.muted=true; v.playsInline=true; v.preload='auto';
-      v.onloadeddata=()=>ok({type:'video', el:v, w:v.videoWidth, h:v.videoHeight, name:f.name});
-      v.onerror=()=>ok(null);
+    if(isVideoFile(f)){
+      if(!vidBox){ vidBox=document.createElement('div'); vidBox.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; document.body.appendChild(vidBox); }
+      const v=document.createElement('video');
+      v.muted=true; v.defaultMuted=true; v.setAttribute('muted',''); v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
+      v.playsInline=true; v.loop=true; v.preload='auto'; v.style.cssText='width:2px;height:2px';
+      let done=false;
+      const finish=good=>{ if(done) return; done=true; clearTimeout(timer);
+        if(good){ ok({type:'video', el:v, w:v.videoWidth, h:v.videoHeight, name:f.name}); }
+        else { v.removeAttribute('src'); v.load(); v.remove(); ok(null); } };
+      const check=()=>{ if(v.videoWidth&&v.videoHeight) finish(true); };
+      ['loadedmetadata','loadeddata','canplay','playing'].forEach(t=>v.addEventListener(t,check));
+      v.addEventListener('error',()=>finish(false));
+      const timer=setTimeout(()=>finish(v.videoWidth>0),20000);
+      vidBox.appendChild(v); v.src=url; v.load();
+      const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{});
     } else {
       const i=new Image(); i.onload=()=>ok({type:'image', el:i, w:i.naturalWidth, h:i.naturalHeight, name:f.name}); i.onerror=()=>ok(null); i.src=url;
     }
@@ -294,21 +311,23 @@ function showPage(i){
   media=p.media; tf={...p.tf}; writeForm(p.form);
   selectLayout(p.L, true);
   $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%';
-  if(media && media.type==='video'){ media.el.play(); loop(); }
+  if(media && media.type==='video'){ media.el.play()?.catch(()=>{}); loop(); }
   renderPages();
 }
 async function addFiles(list){
-  const files=[...list].filter(f=>/^(image|video)\//.test(f.type)); if(!files.length) return;
+  const files=[...list].filter(isMediaFile); if(!files.length){ status('這個檔案格式讀不到，請改用照片或 MP4／MOV 影片'); setTimeout(()=>status(''),3500); return; }
   status(`載入中 0 / ${files.length}`);
   snap();
-  const base=pages[cur]; let first=true, n=0;
+  const base=pages[cur]; let first=true, n=0, bad=0;
   for(const f of files){
-    const m=await loadMedia(f); n++; status(`載入中 ${n} / ${files.length}`); if(!m) continue;
+    const m=await loadMedia(f); n++; status(`載入中 ${n} / ${files.length}`); if(!m){ bad++; continue; }
     if(first && base && !base.media){ base.media=m; base.tf=coverTf(base.L,m); }
     else { const lay=LAYOUTS.find(l=>l.id===(INNER[base.L.id]||base.L.id)); pages.push(newPage(lay, m, base.form)); }
     first=false;
   }
-  status(''); showPageNoSnap(cur);
+  status(bad?`有 ${bad} 個檔案讀不到（影片若是 HEVC／杜比視界格式，請在手機「設定 > 相機 > 格式」改成「最相容」後再拍，或先轉成 MP4）`:''); if(bad) setTimeout(()=>status(''),6000);
+  showPageNoSnap(cur);
+  if(window.innerWidth<=860) $('stage').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function replaceCurrent(f){
   const m=await loadMedia(f); if(!m) return;
@@ -323,7 +342,7 @@ function removePage(i){
   showPageNoSnap(cur);
 }
 function showPageNoSnap(i){ if(media && media.type==='video') media.el.pause(); cur=i; const p=pages[i]; media=p.media; tf={...p.tf}; writeForm(p.form); selectLayout(p.L,true);
-  $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; if(media&&media.type==='video'){media.el.play();loop();} renderPages(); }
+  $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; if(media&&media.type==='video'){media.el.play()?.catch(()=>{});loop();} renderPages(); }
 function movePage(d){ const j=cur+d; if(j<0||j>=pages.length) return; snap(); [pages[cur],pages[j]]=[pages[j],pages[cur]]; cur=j; renderPages(); }
 function drawThumb(p){ const c=p.thumb, w=96, h=Math.round(96*p.L.H/p.L.W); if(c.width!==w||c.height!==h){c.width=w;c.height=h;} c.getContext('2d').drawImage(cv,0,0,w,h); }
 function renderPages(){
