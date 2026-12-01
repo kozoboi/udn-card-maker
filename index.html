@@ -393,15 +393,18 @@ async function addFiles(list){
   const files=[...list].filter(isMediaFile); if(!files.length){ status('這個檔案格式讀不到，請改用照片或 MP4／MOV 影片'); setTimeout(()=>status(''),3500); return; }
   status(`載入中 0 / ${files.length}`);
   snap();
-  const base=pages[cur]; let first=true, n=0, bad=0;
+  const base=pages[cur]; let first=true, n=0, bad=0, showAt=null;
   for(const f of files){
     const m=await loadMedia(f); n++; status(`載入中 ${n} / ${files.length}`); if(!m){ bad++; continue; }
-    if(first && base && !base.media){ base.media=m; base.tf=coverTf(base.L,m); }
-    else { const lay=LAYOUTS.find(l=>l.id===(INNER[base.L.id]||base.L.id)); pages.push(newPage(lay, m, base.form)); }
+    if(first && base && !base.media){ base.media=m; base.tf=coverTf(base.L,m); showAt=cur; }
+    else { const lay=LAYOUTS.find(l=>l.id===(INNER[base.L.id]||base.L.id)); pages.push(newPage(lay, m, base.form)); if(showAt===null) showAt=pages.length-1; }
     first=false;
   }
   status(bad?`有 ${bad} 個檔案讀不到（影片若是 HEVC／杜比視界格式，請在手機「設定 > 相機 > 格式」改成「最相容」後再拍，或先轉成 MP4）`:''); if(bad) setTimeout(()=>status(''),6000);
-  showPageNoSnap(cur);
+  // 直接切到剛放進來的那一頁（之前會停在舊的那頁，看起來像「影片沒上去」）
+  if(media && media.type==='video') media.el.pause();
+  showPageNoSnap(showAt??cur);
+  if(showAt!==null && showAt!==0 && !bad){ status(`已新增到第 ${showAt+1} 頁（上方頁籤可切換）`); setTimeout(()=>status(''),3000); }
   if(window.innerWidth<=860) $('stage').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function replaceCurrent(f){
