@@ -163,6 +163,15 @@ html.locked body>*:not(#gate){visibility:hidden}
       <div class="row"><label>縮放</label><input type="range" id="zoom" min="100" max="400" value="100"><output id="zoomV">100%</output></div>
       <div class="btns"><button class="ghost" id="fit">重新置中填滿</button><button class="ghost" id="swap">換這張圖</button><button class="ghost hide" id="play">暫停影片</button><button class="ghost hide" id="mute">開聲音</button></div>
       <div class="hint">直接在預覽圖上拖曳可移動畫面，滾輪可縮放。每一頁的位置、版樣、標題都各自記住。</div>
+      <div id="coverCtl" class="hide" style="margin-top:12px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.18)">
+        <div class="row"><label>影片封面</label><select id="coverMode" style="flex:1"><option value="none">不加封面</option><option value="frame">從影片選一格</option><option value="image">上傳封面圖</option></select></div>
+        <div class="row hide" id="coverFrameRow"><label>選影格</label><input type="range" id="coverT" min="0" max="100" step="0.1" value="0"><output id="coverTV">0.0 秒</output></div>
+        <div class="row hide" id="coverImgRow"><label>封面圖</label><button class="ghost" id="coverPick">選擇圖片</button><span class="hint" style="margin:0" id="coverImgName">還沒選</span></div>
+        <input type="file" id="coverFile" accept="image/*" class="hide">
+        <div class="row hide" id="coverDurRow"><label>封面秒數</label><input type="range" id="coverDur" min="0.1" max="3" step="0.1" value="0.5"><output id="coverDurV">0.5 秒</output></div>
+        <div class="btns hide" id="coverBtns" style="margin-top:8px"><button class="ghost" id="coverShow">預覽封面</button><button class="ghost" id="coverPng">下載封面 PNG</button></div>
+        <div class="hint">封面會套上同一個版型（標題、logo 都在），下載影片時放在最前面，接著才是影片本身。</div>
+      </div>
     </div>
   </section>
   <section id="titleSec">
@@ -270,6 +279,7 @@ let L = LAYOUTS.find(l=>l.id==='style34');
 let media = null;        // {type:'image'|'video', el, w, h}
 let tf = {zoom:1, ox:0, oy:0};
 let recording = false;
+let coverOn = false;     // 預覽區目前顯示封面
 let pages = [], cur = 0;   // 每頁：{L, media, tf, form, thumb}
 const INNER = {ush34:'ush34in', style34:'style34in'};
 // Reels 標題配色（同 make_reels.py）：名稱 → [字色, 框色]；淺色字用深色框
@@ -372,7 +382,7 @@ function newPage(lay, m, form){ const c=document.createElement('canvas'); return
 function showPage(i){
   if(recording) return;
   snap(); if(media && media.type==='video') media.el.pause();
-  cur=i; const p=pages[i];
+  cur=i; const p=pages[i]; coverOn=false;
   media=p.media; tf={...p.tf}; writeForm(p.form);
   selectLayout(p.L, true);
   $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%';
@@ -435,6 +445,7 @@ function updateMediaUI(){
   if(!media){ $('exportVid').disabled=true; return; }
   const isV = media.type==='video';
   ['play','mute'].forEach(id=>$(id).classList.toggle('hide',!isV)); $('exportVid').disabled=!isV;
+  $('coverCtl').classList.toggle('hide',!isV); coverOn=false; $('coverMode').dataset.pending=''; if(isV) coverUI();
   $('vidHint').textContent = isV ? '影片會從頭播放一遍邊播邊錄，片長多久就要等多久，錄製時請不要切換分頁。' : '放入影片後，就能下載套好版型的高清影片（1080p，含原聲）。';
   $('play').textContent='暫停影片'; $('mute').textContent='開聲音';
   if(isV) loop();
@@ -453,9 +464,11 @@ function draw(){
   ctx.fillStyle=L.bg||'#1b1b1b'; ctx.fillRect(0,0,W,H);
   // 1 素材
   if(media){
-    const b=boxOf(L), s=coverScale()*tf.zoom, dw=media.w*s, dh=media.h*s;
+    const cvr=coverOn&&media.cover; // 封面：影格（和影片同尺寸，沿用位置縮放）或上傳的圖（自動置中填滿）
+    const src=cvr?media.cover:media, t=(cvr&&cvr.kind==='image')?coverTf(L,src):tf;
+    const b=boxOf(L), s=Math.max(b.w/src.w, b.h/src.h)*t.zoom, dw=src.w*s, dh=src.h*s;
     ctx.save(); if(L.box){ ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip(); }
-    ctx.drawImage(media.el, b.x+(b.w-dw)/2+tf.ox, b.y+(b.h-dh)/2+tf.oy, dw, dh); ctx.restore();
+    ctx.drawImage(src.el, b.x+(b.w-dw)/2+t.ox, b.y+(b.h-dh)/2+t.oy, dw, dh); ctx.restore();
   } else {
     ctx.fillStyle='#8a8a8a'; ctx.font='500 40px -apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText('把照片或影片拖進來', W/2, H*0.38);
@@ -644,8 +657,47 @@ $('bar').addEventListener('change',()=>setBarCtl($('bw').value,$('bh').value,$('
 $('barReset').onclick=()=>{ setBarCtl(0,100,0); draw(); };
 
 // ===== 影片播放控制 =====
-$('play').onclick=()=>{ const v=media.el; if(v.paused){v.play(); $('play').textContent='暫停影片'; loop();} else {v.pause(); $('play').textContent='播放影片';} };
+$('play').onclick=()=>{ const v=media.el; if(v.paused){ coverOn=false; $('coverShow').textContent='預覽封面';v.play(); $('play').textContent='暫停影片'; loop();} else {v.pause(); $('play').textContent='播放影片';} };
 $('mute').onclick=()=>{ const v=media.el; v.muted=!v.muted; $('mute').textContent=v.muted?'開聲音':'靜音'; };
+
+// ===== 影片封面 =====
+function coverUI(){
+  const c=media.cover, mode=c?c.kind:($('coverMode').dataset.pending||'none');
+  $('coverMode').value=mode;
+  $('coverFrameRow').classList.toggle('hide',mode!=='frame'); $('coverImgRow').classList.toggle('hide',mode!=='image');
+  ['coverDurRow','coverBtns'].forEach(id=>$(id).classList.toggle('hide',!c));
+  const d=media.el.duration||0; $('coverT').max=Math.max(0,Math.floor(d*10)/10);
+  if(c&&c.kind==='frame'){ $('coverT').value=c.t; $('coverTV').textContent=c.t.toFixed(1)+' 秒'; }
+  if(mode==='image') $('coverImgName').textContent=c?c.name:'還沒選';
+  const dur=c?c.dur:0.5; $('coverDur').value=dur; $('coverDurV').textContent=dur.toFixed(1)+' 秒';
+  $('coverShow').textContent=coverOn?'回到影片':'預覽封面';
+}
+function showCover(on){ coverOn=on&&!!media?.cover; const v=media.el;
+  if(coverOn){ v.pause(); $('play').textContent='播放影片'; } $('coverShow').textContent=coverOn?'回到影片':'預覽封面'; draw(); }
+let seekBusy=false, seekWant=null;
+async function grabFrame(t){ // 跳到指定秒數，把那一格存成封面
+  seekWant=t; if(seekBusy) return; seekBusy=true;
+  const v=media.el, m=media; v.pause(); $('play').textContent='播放影片';
+  while(seekWant!==null){ const want=seekWant; seekWant=null;
+    await new Promise(r=>{ v.onseeked=()=>{ v.onseeked=null; r(); }; v.currentTime=want; });
+    const c=document.createElement('canvas'); c.width=m.w; c.height=m.h; c.getContext('2d').drawImage(v,0,0,m.w,m.h);
+    m.cover={kind:'frame', t:want, el:c, w:m.w, h:m.h, dur:m.cover?.dur??Number($('coverDur').value)};
+    coverOn=true; coverUI(); draw(); }
+  seekBusy=false;
+}
+$('coverMode').onchange=e=>{ const mode=e.target.value;
+  if(mode==='none'){ delete media.cover; coverOn=false; $('coverMode').dataset.pending=''; coverUI(); draw(); return; }
+  if(mode==='frame'){ $('coverMode').dataset.pending=''; grabFrame(Math.min(Number($('coverT').value)||0, media.el.duration||0)); return; }
+  delete media.cover; coverOn=false; $('coverMode').dataset.pending='image'; coverUI(); draw(); $('coverFile').click(); };
+$('coverT').oninput=e=>{ $('coverTV').textContent=Number(e.target.value).toFixed(1)+' 秒'; grabFrame(Number(e.target.value)); };
+$('coverPick').onclick=()=>$('coverFile').click();
+$('coverFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const i=new Image(); i.onload=()=>{ media.cover={kind:'image', el:i, w:i.naturalWidth, h:i.naturalHeight, name:f.name, dur:Number($('coverDur').value)}; $('coverMode').dataset.pending=''; showCover(true); coverUI(); };
+  i.onerror=()=>{ status('這張圖讀不到，請換一張'); setTimeout(()=>status(''),2500); }; i.src=URL.createObjectURL(f); };
+$('coverDur').oninput=e=>{ const d=Number(e.target.value); $('coverDurV').textContent=d.toFixed(1)+' 秒'; if(media?.cover) media.cover.dur=d; };
+$('coverShow').onclick=()=>{ if(coverOn){ showCover(false); media.el.play()?.catch(()=>{}); $('play').textContent='暫停影片'; loop(); } else showCover(true); };
+$('coverPng').onclick=async()=>{ if(!media?.cover) return; const was=coverOn; coverOn=true; draw();
+  const b=await new Promise(r=>cv.toBlob(r,'image/png')); coverOn=was; draw(); await download(b, fileBase()+'_封面.png'); };
 
 // ===== 輸出 =====
 function fileBase(){ const t=($('title').value.split('\n')[0]||'圖卡').trim().slice(0,20).replace(/[\\/:*?"<>|]/g,''); return `${L.name}_${t||'圖卡'}`; }
@@ -726,9 +778,14 @@ $('exportVid').onclick=async()=>{
     const ext=mime.includes('mp4')?'mp4':'webm'; download(new Blob(chunks,{type:mime.split(';')[0]}), fileBase()+'.'+ext);
     document.querySelectorAll('aside button').forEach(b=>b.disabled=false); };
   recording=true; document.querySelectorAll('aside button').forEach(b=>b.disabled=true);
-  v.pause(); v.loop=false; v.currentTime=0; v.muted=false;
-  await new Promise(r=>v.onseeked=r);
-  rec.start(250); await v.play(); loop();
+  const cover=media.cover;
+  v.pause(); v.loop=false; v.muted=false;
+  await new Promise(r=>{ v.onseeked=()=>{ v.onseeked=null; r(); }; v.currentTime=0; });
+  if(cover){ // 封面放在最前面，停 cover.dur 秒再開始播影片
+    coverOn=true; draw(); rec.start(250); status('錄製封面中…');
+    const t0=performance.now(); await new Promise(r=>{ const f=()=>{ draw(); performance.now()-t0>=cover.dur*1000 ? r() : requestAnimationFrame(f); }; f(); });
+    coverOn=false; await v.play(); loop();
+  } else { rec.start(250); await v.play(); loop(); }
   const tick=setInterval(()=>{ status(`錄製中 ${v.currentTime.toFixed(1)} / ${v.duration.toFixed(1)} 秒`); },200);
   v.onended=()=>{ clearInterval(tick); rec.stop(); v.onended=null; v.play(); };
 };
