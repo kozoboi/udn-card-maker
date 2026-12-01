@@ -94,6 +94,35 @@ details.paste textarea{margin-top:8px;min-height:110px;font-size:13px}
 .hide{display:none!important}
 @media (max-width:860px){main{grid-template-columns:1fr;height:auto}header .brands{display:none}}
 </style>
+<style>
+#gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:#ffde59 repeating-linear-gradient(0deg,transparent 0 23px,rgba(20,20,20,.06) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(20,20,20,.06) 23px 24px)}
+#gate form{background:#fff;border:2px solid #141414;box-shadow:5px 5px 0 #141414;border-radius:14px;padding:28px 24px;width:100%;max-width:340px;text-align:center;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#141414}
+#gate h1{font-size:20px;margin:0 0 6px}#gate p{margin:0 0 18px;color:#6f6a5c;font-size:14px}
+#gate input{width:100%;box-sizing:border-box;font-size:17px;padding:11px 12px;border:2px solid #141414;border-radius:10px;color:#141414;background:#fff;text-align:center}
+#gate button{margin-top:12px;width:100%;font-size:16px;font-weight:700;padding:11px;border:2px solid #141414;border-radius:10px;background:#141414;color:#ffde59;cursor:pointer}
+#gate .err{color:#c62828;font-size:14px;min-height:20px;margin-top:10px}
+html.locked body>*:not(#gate){visibility:hidden}
+</style>
+<script>
+(function(){
+  var H='9f059fd151c33a3174daddfd6a25f23f026dae4db7101317b22b70cc19c6c45b', K='udnCardGate';
+  try{ if(localStorage.getItem(K)===H) return; }catch(e){}
+  document.documentElement.classList.add('locked');
+  function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
+  document.addEventListener('DOMContentLoaded',function(){
+    var g=document.createElement('div'); g.id='gate';
+    g.innerHTML='<form><h1>娛樂生活社群圖卡</h1><p>請輸入團隊密碼</p><input type="password" autocomplete="off" autofocus><button type="submit">進入</button><div class="err"></div></form>';
+    document.body.appendChild(g);
+    var f=g.querySelector('form'), i=g.querySelector('input'), e=g.querySelector('.err');
+    f.addEventListener('submit',function(ev){ev.preventDefault();
+      sha(i.value.trim()).then(function(h){
+        if(h===H){try{localStorage.setItem(K,H)}catch(x){} g.remove(); document.documentElement.classList.remove('locked');}
+        else{e.textContent='密碼不對，請再試一次'; i.select();}
+      });
+    });
+  });
+})();
+</script>
 
 <header>
   <h1>娛樂生活社群圖卡</h1>
