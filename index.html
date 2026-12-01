@@ -168,9 +168,8 @@ html.locked body>*:not(#gate){visibility:hidden}
         <div class="row hide" id="coverFrameRow"><label>選影格</label><input type="range" id="coverT" min="0" max="100" step="0.1" value="0"><output id="coverTV">0.0 秒</output></div>
         <div class="row hide" id="coverImgRow"><label>封面圖</label><button class="ghost" id="coverPick">選擇圖片</button><span class="hint" style="margin:0" id="coverImgName">還沒選</span></div>
         <input type="file" id="coverFile" accept="image/*" class="hide">
-        <div class="row hide" id="coverDurRow"><label>封面秒數</label><input type="range" id="coverDur" min="0.1" max="3" step="0.1" value="0.5"><output id="coverDurV">0.5 秒</output></div>
         <div class="btns hide" id="coverBtns" style="margin-top:8px"><button class="ghost" id="coverShow">預覽封面</button><button class="ghost" id="coverPng">下載封面 PNG</button></div>
-        <div class="hint">封面會套上同一個版型（標題、logo 都在），下載影片時放在最前面，接著才是影片本身。</div>
+        <div class="hint">封面會套上同一個版型（標題、logo 都在），寫進下載的 MP4 檔案裡：放在電腦桌面或資料夾時，縮圖就顯示這張封面。影片內容不變，一樣從第一格開始播。</div>
       </div>
     </div>
   </section>
@@ -661,15 +660,35 @@ $('play').onclick=()=>{ const v=media.el; if(v.paused){ coverOn=false; $('coverS
 $('mute').onclick=()=>{ const v=media.el; v.muted=!v.muted; $('mute').textContent=v.muted?'開聲音':'靜音'; };
 
 // ===== 影片封面 =====
+// 把封面圖寫進 MP4：moov 裡加 udta/meta/ilst/covr（iTunes 封面欄位），不重新壓縮。
+// Chrome 錄的是分段 MP4，資料位置以 moof 為基準，所以加大 moov 不影響影片；尾端 mfra 存絕對位置，直接拿掉。
+async function mp4WithCover(blob, jpg){
+  const b=new Uint8Array(await blob.arrayBuffer()), pic=new Uint8Array(await jpg.arrayBuffer());
+  const box=(t,...parts)=>{ const n=8+parts.reduce((a,p)=>a+p.length,0), o=new Uint8Array(n), dv=new DataView(o.buffer); dv.setUint32(0,n); for(let i=0;i<4;i++) o[4+i]=t.charCodeAt(i); let k=8; parts.forEach(p=>{o.set(p,k);k+=p.length;}); return o; };
+  const u32=(...xs)=>{ const o=new Uint8Array(xs.length*4), dv=new DataView(o.buffer); xs.forEach((x,i)=>dv.setUint32(i*4,x)); return o; };
+  const asc=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
+  const hdlr=box('hdlr', u32(0,0), asc('mdirappl'), new Uint8Array(9));
+  const udta=box('udta', box('meta', u32(0), hdlr, box('ilst', box('covr', box('data', u32(13,0), pic)))));
+  const dv=new DataView(b.buffer), parts=[]; let off=0, found=false;
+  while(off+8<=b.length){
+    let sz=dv.getUint32(off); const t=String.fromCharCode(...b.subarray(off+4,off+8));
+    if(sz===1) sz=Number(dv.getBigUint64(off+8)); else if(sz===0) sz=b.length-off;
+    if(sz<8||off+sz>b.length) throw new Error('bad box '+t);
+    if(t==='moov'){ const m=b.slice(off,off+sz); new DataView(m.buffer).setUint32(0,sz+udta.length); parts.push(m,udta); found=true; }
+    else if(t!=='mfra') parts.push(b.subarray(off,off+sz));
+    off+=sz;
+  }
+  if(!found) throw new Error('no moov');
+  return new Blob(parts,{type:blob.type});
+}
 function coverUI(){
   const c=media.cover, mode=c?c.kind:($('coverMode').dataset.pending||'none');
   $('coverMode').value=mode;
   $('coverFrameRow').classList.toggle('hide',mode!=='frame'); $('coverImgRow').classList.toggle('hide',mode!=='image');
-  ['coverDurRow','coverBtns'].forEach(id=>$(id).classList.toggle('hide',!c));
+  ['coverBtns'].forEach(id=>$(id).classList.toggle('hide',!c));
   const d=media.el.duration||0; $('coverT').max=Math.max(0,Math.floor(d*10)/10);
   if(c&&c.kind==='frame'){ $('coverT').value=c.t; $('coverTV').textContent=c.t.toFixed(1)+' 秒'; }
   if(mode==='image') $('coverImgName').textContent=c?c.name:'還沒選';
-  const dur=c?c.dur:0.5; $('coverDur').value=dur; $('coverDurV').textContent=dur.toFixed(1)+' 秒';
   $('coverShow').textContent=coverOn?'回到影片':'預覽封面';
 }
 function showCover(on){ coverOn=on&&!!media?.cover; const v=media.el;
@@ -681,7 +700,7 @@ async function grabFrame(t){ // 跳到指定秒數，把那一格存成封面
   while(seekWant!==null){ const want=seekWant; seekWant=null;
     await new Promise(r=>{ v.onseeked=()=>{ v.onseeked=null; r(); }; v.currentTime=want; });
     const c=document.createElement('canvas'); c.width=m.w; c.height=m.h; c.getContext('2d').drawImage(v,0,0,m.w,m.h);
-    m.cover={kind:'frame', t:want, el:c, w:m.w, h:m.h, dur:m.cover?.dur??Number($('coverDur').value)};
+    m.cover={kind:'frame', t:want, el:c, w:m.w, h:m.h};
     coverOn=true; coverUI(); draw(); }
   seekBusy=false;
 }
@@ -692,9 +711,8 @@ $('coverMode').onchange=e=>{ const mode=e.target.value;
 $('coverT').oninput=e=>{ $('coverTV').textContent=Number(e.target.value).toFixed(1)+' 秒'; grabFrame(Number(e.target.value)); };
 $('coverPick').onclick=()=>$('coverFile').click();
 $('coverFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  const i=new Image(); i.onload=()=>{ media.cover={kind:'image', el:i, w:i.naturalWidth, h:i.naturalHeight, name:f.name, dur:Number($('coverDur').value)}; $('coverMode').dataset.pending=''; showCover(true); coverUI(); };
+  const i=new Image(); i.onload=()=>{ media.cover={kind:'image', el:i, w:i.naturalWidth, h:i.naturalHeight, name:f.name}; $('coverMode').dataset.pending=''; showCover(true); coverUI(); };
   i.onerror=()=>{ status('這張圖讀不到，請換一張'); setTimeout(()=>status(''),2500); }; i.src=URL.createObjectURL(f); };
-$('coverDur').oninput=e=>{ const d=Number(e.target.value); $('coverDurV').textContent=d.toFixed(1)+' 秒'; if(media?.cover) media.cover.dur=d; };
 $('coverShow').onclick=()=>{ if(coverOn){ showCover(false); media.el.play()?.catch(()=>{}); $('play').textContent='暫停影片'; loop(); } else showCover(true); };
 $('coverPng').onclick=async()=>{ if(!media?.cover) return; const was=coverOn; coverOn=true; draw();
   const b=await new Promise(r=>cv.toBlob(r,'image/png')); coverOn=was; draw(); await download(b, fileBase()+'_封面.png'); };
@@ -772,20 +790,22 @@ $('exportVid').onclick=async()=>{
     await audioCtx.resume();
     audioDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
   }catch(e){ console.warn('audio',e); }
+  // 封面：先把套好版型的封面存成 JPEG，錄完寫進 MP4 的封面欄位（Finder／檔案總管縮圖會顯示它）
+  let coverJpg=null;
+  if(media.cover && mime.includes('mp4')){ coverOn=true; draw(); coverJpg=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9)); coverOn=false; draw(); }
   const rec=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:25_000_000, audioBitsPerSecond:192_000});
   const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   rec.onstop=()=>{ recording=false; if(quiet&&audioSrc) try{ audioSrc.connect(audioCtx.destination); }catch(e){} v.loop=true; v.muted=true; $('mute').textContent='開聲音'; status('');
-    const ext=mime.includes('mp4')?'mp4':'webm'; download(new Blob(chunks,{type:mime.split(';')[0]}), fileBase()+'.'+ext);
+    const ext=mime.includes('mp4')?'mp4':'webm'; let out=new Blob(chunks,{type:mime.split(';')[0]});
+    const fin=async()=>{ if(coverJpg){ try{ out=await mp4WithCover(out, coverJpg); }catch(e){ console.warn('cover',e); } } download(out, fileBase()+'.'+ext); };
+    fin();
     document.querySelectorAll('aside button').forEach(b=>b.disabled=false); };
   recording=true; document.querySelectorAll('aside button').forEach(b=>b.disabled=true);
-  const cover=media.cover;
   v.pause(); v.loop=false; v.muted=false;
   await new Promise(r=>{ v.onseeked=()=>{ v.onseeked=null; r(); }; v.currentTime=0; });
-  if(cover){ // 封面放在最前面，停 cover.dur 秒再開始播影片
-    coverOn=true; draw(); rec.start(250); status('錄製封面中…');
-    const t0=performance.now(); await new Promise(r=>{ const f=()=>{ draw(); performance.now()-t0>=cover.dur*1000 ? r() : requestAnimationFrame(f); }; f(); });
-    coverOn=false; await v.play(); loop();
-  } else { rec.start(250); await v.play(); loop(); }
+  coverOn=false; draw(); // 先畫出第一格並等畫面更新，避免成品第一格殘留上一個畫面
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); draw();
+  rec.start(250); await v.play(); loop();
   const tick=setInterval(()=>{ status(`錄製中 ${v.currentTime.toFixed(1)} / ${v.duration.toFixed(1)} 秒`); },200);
   v.onended=()=>{ clearInterval(tick); rec.stop(); v.onended=null; v.play(); };
 };
