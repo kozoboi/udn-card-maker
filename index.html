@@ -489,10 +489,11 @@ function draw(){
     ctx.fillStyle='#8a8a8a'; ctx.font='500 40px -apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText('把照片或影片拖進來', W/2, H*0.38);
   }
+  // 疊小圖：在大圖之上、整個版型之下（漸層、版框、黃色區塊斜線、logo、標題都蓋在它上面）——2026-12-02 使用者指定
+  if(ov) drawOv();
   // 2 底部漸層 60%
   if(L.grad){ const g=GRAD[L.grad]; ctx.save(); ctx.globalAlpha=0.6; ctx.drawImage(IMG.gradient, g.x, g.y, g.w, g.h); ctx.restore(); }
   if(L.frame) ctx.drawImage(IMG[L.frame], 0, 0, W, H);   // Reels 版框（上下黃方格帶、logo、hashtag）
-  if(ov) drawOv();   // 疊在主圖上的小圖（在版框之上、標題之下）
   // 3 logo
   L.logos.forEach(o=>ctx.drawImage(IMG[o.img], o.x, o.y, o.w, o.h));
   // 4 標題
