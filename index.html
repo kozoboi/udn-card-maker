@@ -163,6 +163,15 @@ html.locked body>*:not(#gate){visibility:hidden}
       <div class="row"><label>縮放</label><input type="range" id="zoom" min="100" max="400" value="100"><output id="zoomV">100%</output></div>
       <div class="btns"><button class="ghost" id="fit">重新置中填滿</button><button class="ghost" id="swap">換這張圖</button><button class="ghost hide" id="play">暫停影片</button><button class="ghost hide" id="mute">開聲音</button></div>
       <div class="hint">直接在預覽圖上拖曳可移動畫面，滾輪可縮放。每一頁的位置、版樣、標題都各自記住。</div>
+      <div id="ovCtl" style="margin-top:12px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.18)">
+        <div class="row"><label>疊小圖</label><button class="ghost" id="ovPick">加一張小圖</button><button class="ghost hide" id="ovDel">刪除小圖</button></div>
+        <input type="file" id="ovFile" accept="image/*" class="hide">
+        <div id="ovRows" class="hide">
+          <div class="row"><label>小圖大小</label><input type="range" id="ovSize" min="5" max="100" value="35"><output id="ovSizeV">35%</output></div>
+          <div class="row"><label>形狀</label><select id="ovShape" style="flex:1"><option value="none">原圖（去背 PNG 用這個）</option><option value="circle">裁成圓形</option><option value="circleB">圓形＋黑框</option><option value="circleW">圓形＋白框</option></select></div>
+          <div class="hint">在預覽圖上直接拖曳小圖就能移動；滑鼠停在小圖上滾輪可縮放。每一頁各自記住。</div>
+        </div>
+      </div>
       <div id="coverCtl" class="hide" style="margin-top:12px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.18)">
         <div class="row"><label>影片封面</label><select id="coverMode" style="flex:1"><option value="none">不加封面</option><option value="frame">從影片選一格</option><option value="image">上傳封面圖</option></select></div>
         <div class="row hide" id="coverFrameRow"><label>選影格</label><input type="range" id="coverT" min="0" max="100" step="0.1" value="0"><output id="coverTV">0.0 秒</output></div>
@@ -186,7 +195,7 @@ html.locked body>*:not(#gate){visibility:hidden}
     <div class="row barCtl"><label>色塊上下</label><input type="range" id="bdy" min="-80" max="80" value="0"><output id="bdyV">0</output></div>
     <div class="row classicCtl"><label>文字陰影</label><input type="checkbox" id="shadow" checked></div>
     <div id="reelsCtl" class="hide">
-      <div class="row"><label>字體</label><select id="rFont"><option value="mantou">饅頭黑體（預設）</option><option value="serif">思源宋體 超粗</option><option value="zev">宙黑體</option></select></div>
+      <div class="row"><label>字體</label><select id="rFont"><option value="mantou">饅頭黑體（預設）</option><option value="serif">思源宋體 超粗</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option></select></div>
       <div class="row"><label>每行等寬</label><input type="checkbox" id="rEq"><span class="hint" style="margin:0">短的行自動放大到和最長一行一樣寬</span></div>
       <div class="row"><label>快速配色</label><span class="btns"><button class="ghost" type="button" data-preset="橘,黑,紅">橘黑紅</button><button class="ghost" type="button" data-preset="淺藍,米,紅">藍米</button><button class="ghost" type="button" data-preset="紅,黑,橘">紅黑橘</button></span></div>
       <div class="row"><label>第 1 行顏色</label><select id="rc1" class="csel"></select><span class="sw" id="rc1S"></span></div>
@@ -204,12 +213,12 @@ html.locked body>*:not(#gate){visibility:hidden}
     <h2><b></b>標題與內文<em>style文字版</em></h2>
     <input type="text" id="tbTitle" value="亞冠賽的特色，磨練職棒潛力新生代">
     <div class="row"><label>標題顏色</label><input type="color" id="tbColor" value="#c0fc72"><span class="btns"><button class="ghost tbc" type="button" data-c="#c0fc72" style="background:#c0fc72">萊姆</button><button class="ghost tbc" type="button" data-c="#7ed85a" style="background:#7ed85a">綠</button><button class="ghost tbc" type="button" data-c="#ffde59" style="background:#ffde59">黃</button><button class="ghost tbc" type="button" data-c="#f7a8c8" style="background:#f7a8c8">粉</button><button class="ghost tbc" type="button" data-c="#ffffff">白</button></span></div>
-    <div class="row"><label>標題字體</label><select id="tbTFont"><option value="serif">思源宋體 超粗（預設）</option><option value="mantou">饅頭黑體</option><option value="zev">宙黑體</option></select></div>
+    <div class="row"><label>標題字體</label><select id="tbTFont"><option value="serif">思源宋體 超粗（預設）</option><option value="mantou">饅頭黑體</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option></select></div>
     <div class="row"><label>標題字級</label><input type="range" id="tbTs" min="60" max="160" value="100"><output id="tbTsV">100%</output></div>
     <textarea id="tbBody" style="min-height:150px;margin-top:12px" placeholder="內文：空一行就是分段">亞洲職棒冠軍爭霸賽（亞冠賽）是由日職（NPB）、韓國職棒（KBO）與中華職棒（CPBL）共同發起主辦的跨國職業棒球賽事，自2023年第二屆起加入澳洲職棒（ABL）成為四國對抗賽。亞冠賽每三年舉辦一次。
 
 亞冠賽的核心宗旨是挖掘與磨練各國職棒年輕潛力股，為未來國家隊戰力儲備戰力。</textarea>
-    <div class="row"><label>內文字體</label><select id="tbBFont"><option value="sys">一般黑體（預設）</option><option value="zev">宙黑體</option></select></div>
+    <div class="row"><label>內文字體</label><select id="tbBFont"><option value="sys">一般黑體（預設）</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option></select></div>
     <div class="row"><label>內文字級</label><input type="range" id="tbBs" min="70" max="140" value="100"><output id="tbBsV">100%</output></div>
     <div class="row"><label>整塊上下</label><input type="range" id="tbY" min="-900" max="40" value="0"><output id="tbYV">0</output></div>
     <div class="row"><label>標題與內文距離</label><input type="range" id="tbGap" min="-20" max="300" value="0"><output id="tbGapV">0</output></div>
@@ -280,13 +289,15 @@ let media = null;        // {type:'image'|'video', el, w, h}
 let tf = {zoom:1, ox:0, oy:0};
 let recording = false;
 let coverOn = false;     // 預覽區目前顯示封面
+let ov = null;           // 疊在主圖上的小圖 {el,w,h,name,x,y,size,shape}；x,y＝中心點（畫布座標），size＝寬度佔畫布寬 %
 let pages = [], cur = 0;   // 每頁：{L, media, tf, form, thumb}
 const INNER = {ush34:'ush34in', style34:'style34in'};
 // Reels 標題配色（同 make_reels.py）：名稱 → [字色, 框色]；淺色字用深色框
 const DARK_EDGE='#1A1420';
 const RPAL={'橘':['#E86C12','#fff'],'紅':['#D9201A','#fff'],'黑':['#111111','#fff'],'粉':['#E767B2','#fff'],'紫':['#B85CE8','#fff'],'綠':['#5ACC8C','#fff'],'藍':['#40A0F0','#fff'],
   '黃':['#F3F41B',DARK_EDGE],'米':['#F2C99A',DARK_EDGE],'淺藍':['#BDEFF2',DARK_EDGE],'白':['#FFFFFF',DARK_EDGE]};
-const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}};
+// CP and U-Fo 是日文字型，少數繁中字沒有，缺的字自動用饅頭黑體補
+const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}, line:{fam:'"LINESeed","Mantou"',w:800}, cpufo:{fam:'"CPUFo","Mantou"',w:400}};
 const TB_IDS=["tbTitle", "tbColor", "tbTFont", "tbTs", "tbBody", "tbBFont", "tbBs", "tbY", "tbGap", "tbDark"];
 function tbOutputs(){ $('tbTsV').textContent=$('tbTs').value+'%'; $('tbBsV').textContent=$('tbBs').value+'%'; $('tbYV').textContent=$('tbY').value; $('tbGapV').textContent=$('tbGap').value; $('tbDarkV').textContent=$('tbDark').value+'%'; }
 const R_DEFAULT={rFont:'mantou', rc1:'橘', rc2:'黑', rc3:'紅', rHi:'紅'};
@@ -377,13 +388,13 @@ function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').v
 function setReels(f){ ['rFont','rc1','rc2','rc3','rHi'].forEach(id=>{ $(id).value=f[id]??R_DEFAULT[id]; }); $('rEq').checked=!!f.rEq; swatches(); }
 function swatches(){ ['rc1','rc2','rc3','rHi'].forEach(id=>{ $(id+'S').style.background=(RPAL[$(id).value]||RPAL['黑'])[0]; }); }
 function setBarCtl(bw,bh,bdy){ $('bw').value=bw; $('bwV').textContent=bw; $('bh').value=bh; $('bhV').textContent=bh+'%'; $('bdy').value=bdy; $('bdyV').textContent=bdy; document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide',!$('bar').checked||L?.title?.style==='reels')); }
-function snap(){ if(pages[cur]) Object.assign(pages[cur], {L, media, tf:{...tf}, form:readForm()}); }
+function snap(){ if(pages[cur]) Object.assign(pages[cur], {L, media, tf:{...tf}, form:readForm(), ov}); }
 function newPage(lay, m, form){ const c=document.createElement('canvas'); return {L:lay, media:m, tf:coverTf(lay,m), form:{...form}, thumb:c}; }
 function showPage(i){
   if(recording) return;
   snap(); if(media && media.type==='video') media.el.pause();
   cur=i; const p=pages[i]; coverOn=false;
-  media=p.media; tf={...p.tf}; writeForm(p.form);
+  media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; ovUI();
   selectLayout(p.L, true);
   $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%';
   if(media && media.type==='video'){ media.el.play()?.catch(()=>{}); loop(); }
@@ -419,7 +430,7 @@ function removePage(i){
   const p=pages[cur]; media=null; tf=p.tf; // 避免 snap 寫回已刪除頁
   showPageNoSnap(cur);
 }
-function showPageNoSnap(i){ if(media && media.type==='video') media.el.pause(); cur=i; const p=pages[i]; media=p.media; tf={...p.tf}; writeForm(p.form); selectLayout(p.L,true);
+function showPageNoSnap(i){ if(media && media.type==='video') media.el.pause(); cur=i; const p=pages[i]; media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; ovUI(); selectLayout(p.L,true);
   $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; if(media&&media.type==='video'){media.el.play()?.catch(()=>{});loop();} renderPages(); }
 function movePage(d){ const j=cur+d; if(j<0||j>=pages.length) return; snap(); [pages[cur],pages[j]]=[pages[j],pages[cur]]; cur=j; renderPages(); }
 function drawThumb(p){ const c=p.thumb, w=96, h=Math.round(96*p.L.H/p.L.W); if(c.width!==w||c.height!==h){c.width=w;c.height=h;} c.getContext('2d').drawImage(cv,0,0,w,h); }
@@ -481,6 +492,7 @@ function draw(){
   // 2 底部漸層 60%
   if(L.grad){ const g=GRAD[L.grad]; ctx.save(); ctx.globalAlpha=0.6; ctx.drawImage(IMG.gradient, g.x, g.y, g.w, g.h); ctx.restore(); }
   if(L.frame) ctx.drawImage(IMG[L.frame], 0, 0, W, H);   // Reels 版框（上下黃方格帶、logo、hashtag）
+  if(ov) drawOv();   // 疊在主圖上的小圖（在版框之上、標題之下）
   // 3 logo
   L.logos.forEach(o=>ctx.drawImage(IMG[o.img], o.x, o.y, o.w, o.h));
   // 4 標題
@@ -566,7 +578,7 @@ function drawTitle(){
 }
 
 // ===== style文字版：小標題＋白字內文，底部漸層加深避免文字被圖吃掉 =====
-const TB_FONT={serif:['"TitleSerif"',900], mantou:['"Mantou"',400], zev:['"ZevHei"',400], sys:['-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif',400]};
+const TB_FONT={serif:['"TitleSerif"',900], mantou:['"Mantou"',400], zev:['"ZevHei"',400], line:['"LINESeed","Mantou"',800], cpufo:['"CPUFo","Mantou"',400], sys:['-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif',400]};
 const NO_START=/^[，。、；：！？）」』》〉】…—,.;:!?)\]％%]/;
 function wrapText(text, maxW){ // 中文逐字、英數整個字，標點不放行首
   const out=[];
@@ -626,10 +638,15 @@ function drawSub(){
 
 // ===== 互動：拖曳移動、滾輪縮放 =====
 let drag=null;
-cv.addEventListener('pointerdown',e=>{ if(!media) { $('file').click(); return; } if(recording) return; drag={x:e.clientX,y:e.clientY,ox:tf.ox,oy:tf.oy}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
-cv.addEventListener('pointermove',e=>{ if(!drag) return; const k=L.W/cv.clientWidth; tf.ox=drag.ox+(e.clientX-drag.x)*k; tf.oy=drag.oy+(e.clientY-drag.y)*k; clampTf(); draw(); });
+cv.addEventListener('pointerdown',e=>{ if(recording) return;
+  if(hitOv(e)){ drag={ov:true,x:e.clientX,y:e.clientY,ox:ov.x,oy:ov.y}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); return; } // 先抓小圖
+  if(!media) { $('file').click(); return; } drag={x:e.clientX,y:e.clientY,ox:tf.ox,oy:tf.oy}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+cv.addEventListener('pointermove',e=>{ if(!drag) return; const k=L.W/cv.clientWidth;
+  if(drag.ov){ ov.x=Math.max(0,Math.min(L.W,drag.ox+(e.clientX-drag.x)*k)); ov.y=Math.max(0,Math.min(L.H,drag.oy+(e.clientY-drag.y)*k)); draw(); return; }
+  tf.ox=drag.ox+(e.clientX-drag.x)*k; tf.oy=drag.oy+(e.clientY-drag.y)*k; clampTf(); draw(); });
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{ drag=null; cv.classList.remove('drag'); }));
-cv.addEventListener('wheel',e=>{ if(!media) return; e.preventDefault(); setZoom(tf.zoom*(e.deltaY<0?1.05:1/1.05)); },{passive:false});
+cv.addEventListener('wheel',e=>{ if(hitOv(e)){ e.preventDefault(); ov.size=Math.max(5,Math.min(100,ov.size*(e.deltaY<0?1.05:1/1.05))); ovUI(); draw(); return; }
+  if(!media) return; e.preventDefault(); setZoom(tf.zoom*(e.deltaY<0?1.05:1/1.05)); },{passive:false});
 function setZoom(z){ const old=tf.zoom; tf.zoom=Math.max(1,Math.min(4,z)); tf.ox*=tf.zoom/old; tf.oy*=tf.zoom/old; clampTf(); $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; draw(); }
 $('zoom').oninput=e=>setZoom(e.target.value/100);
 $('fit').onclick=()=>{ resetTf(); draw(); };
@@ -667,6 +684,33 @@ $('mute').onclick=()=>{ const v=media.el; v.muted=!v.muted; $('mute').textConten
 
 // 錄影中（手動送格）每畫一次就送一格給錄影器，最多每秒 30 格
 { const _draw=draw; draw=function(){ _draw(); if(recTrack){ const now=performance.now(); if(now-lastReq>=31){ lastReq=now; recTrack.requestFrame(); } } }; }
+
+// ===== 疊小圖 =====
+function ovRect(){ const w=L.W*ov.size/100, h=w*ov.h/ov.w; return {x:ov.x-w/2, y:ov.y-h/2, w, h}; }
+function drawOv(){
+  const r=ovRect(); ctx.save();
+  if(ov.shape!=='none'){ // 圓形：以短邊為直徑、置中裁切
+    const d=Math.min(r.w,r.h), cx=ov.x, cy=ov.y, s=Math.max(d/ov.w, d/ov.h);
+    ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,d/2,0,Math.PI*2); ctx.closePath(); ctx.clip();
+    ctx.drawImage(ov.el, cx-ov.w*s/2, cy-ov.h*s/2, ov.w*s, ov.h*s); ctx.restore();
+    if(ov.shape==='circleB'||ov.shape==='circleW'){ ctx.lineWidth=Math.max(4,d*0.025); ctx.strokeStyle=ov.shape==='circleB'?'#111':'#fff'; ctx.beginPath(); ctx.arc(cx,cy,d/2-ctx.lineWidth/2,0,Math.PI*2); ctx.stroke(); }
+  } else ctx.drawImage(ov.el, r.x, r.y, r.w, r.h);
+  ctx.restore();
+}
+function ovUI(){ const has=!!ov; $('ovRows').classList.toggle('hide',!has); $('ovDel').classList.toggle('hide',!has); $('ovPick').textContent=has?'換一張小圖':'加一張小圖';
+  if(has){ $('ovSize').value=Math.round(ov.size); $('ovSizeV').textContent=Math.round(ov.size)+'%'; $('ovShape').value=ov.shape; } }
+function hitOv(e){ if(!ov) return false; const b=cv.getBoundingClientRect(), k=L.W/b.width, x=(e.clientX-b.left)*k, y=(e.clientY-b.top)*k, r=ovRect();
+  if(ov.shape!=='none'){ const d=Math.min(r.w,r.h)/2; return (x-ov.x)**2+(y-ov.y)**2<=d*d; }
+  return x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h; }
+$('ovPick').onclick=()=>$('ovFile').click();
+$('ovFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const i=new Image(); i.onload=()=>{ const keep=ov; ov={el:i, w:i.naturalWidth, h:i.naturalHeight, name:f.name,
+      x:keep?keep.x:L.W*0.72, y:keep?keep.y:L.H*0.58, size:keep?keep.size:35, shape:keep?keep.shape:'none'};
+    ovUI(); snap(); draw(); };
+  i.onerror=()=>{ status('這張圖讀不到，請換一張'); setTimeout(()=>status(''),2500); }; i.src=URL.createObjectURL(f); };
+$('ovDel').onclick=()=>{ ov=null; ovUI(); snap(); draw(); };
+$('ovSize').oninput=e=>{ if(!ov) return; ov.size=Number(e.target.value); $('ovSizeV').textContent=e.target.value+'%'; draw(); };
+$('ovShape').onchange=e=>{ if(!ov) return; ov.shape=e.target.value; draw(); };
 
 // ===== 影片封面 =====
 // 把封面圖寫進 MP4：moov 裡加 udta/meta/ilst/covr（iTunes 封面欄位），不重新壓縮。
@@ -774,7 +818,7 @@ $('exportAll').onclick=async()=>{
   const out=[]; let k=0;
   for(const {p,i} of imgs){
     k++; status(`打包中 ${k} / ${imgs.length}`);
-    cur=i; media=p.media; tf={...p.tf}; writeForm(p.form); L=p.L; cv.width=L.W; cv.height=L.H; draw();
+    cur=i; media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; L=p.L; cv.width=L.W; cv.height=L.H; draw();
     out.push({name:`${String(i+1).padStart(2,'0')}_${p.L.name}.png`, data:await toPng()});
   }
   showPageNoSnap(back);
@@ -853,5 +897,7 @@ $('exportVid').onclick=async()=>{
   try{ await Promise.all([addFont('TitleSerif','title-serif-900.woff2',900), addFont('ZevHei','zevhei-400.woff2',400), addFont('Mantou','mantou-400.woff2',400)]); }
   catch(e){ console.warn(e); status('字體載入失敗，請重新整理'); return; }
   window.fontsReady=true; status(''); draw();
+  // 新字體在背景載入，不拖慢開啟速度；載完重畫一次
+  Promise.all([addFont('LINESeed','lineseed-800.woff2',800), addFont('CPUFo','cpufo-400.woff2',400)]).then(draw).catch(e=>console.warn('extra fonts',e));
 })();
 </script>
