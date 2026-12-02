@@ -167,7 +167,7 @@ html.locked body>*:not(#gate){visibility:hidden}
         <div class="row"><label>疊小圖</label><button class="ghost" id="ovPick">加一張小圖</button><button class="ghost hide" id="ovDel">刪除小圖</button></div>
         <input type="file" id="ovFile" accept="image/*" class="hide">
         <div id="ovRows" class="hide">
-          <div class="row"><label>小圖大小</label><input type="range" id="ovSize" min="5" max="100" value="35"><output id="ovSizeV">35%</output></div>
+          <div class="row"><label>小圖大小</label><input type="range" id="ovSize" min="5" max="200" value="35"><output id="ovSizeV">35%</output></div>
           <div class="row"><label>形狀</label><select id="ovShape" style="flex:1"><option value="none">原圖（去背 PNG 用這個）</option><option value="circle">裁成圓形</option><option value="circleB">圓形＋黑框</option><option value="circleW">圓形＋白框</option></select></div>
           <div class="hint">在預覽圖上直接拖曳小圖就能移動；滑鼠停在小圖上滾輪可縮放。每一頁各自記住。</div>
         </div>
@@ -646,7 +646,7 @@ cv.addEventListener('pointermove',e=>{ if(!drag) return; const k=L.W/cv.clientWi
   if(drag.ov){ ov.x=Math.max(0,Math.min(L.W,drag.ox+(e.clientX-drag.x)*k)); ov.y=Math.max(0,Math.min(L.H,drag.oy+(e.clientY-drag.y)*k)); draw(); return; }
   tf.ox=drag.ox+(e.clientX-drag.x)*k; tf.oy=drag.oy+(e.clientY-drag.y)*k; clampTf(); draw(); });
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{ drag=null; cv.classList.remove('drag'); }));
-cv.addEventListener('wheel',e=>{ if(hitOv(e)){ e.preventDefault(); ov.size=Math.max(5,Math.min(100,ov.size*(e.deltaY<0?1.05:1/1.05))); ovUI(); draw(); return; }
+cv.addEventListener('wheel',e=>{ if(hitOv(e)){ e.preventDefault(); ov.size=Math.max(5,Math.min(200,ov.size*(e.deltaY<0?1.05:1/1.05))); ovUI(); draw(); return; }
   if(!media) return; e.preventDefault(); setZoom(tf.zoom*(e.deltaY<0?1.05:1/1.05)); },{passive:false});
 function setZoom(z){ const old=tf.zoom; tf.zoom=Math.max(1,Math.min(4,z)); tf.ox*=tf.zoom/old; tf.oy*=tf.zoom/old; clampTf(); $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; draw(); }
 $('zoom').oninput=e=>setZoom(e.target.value/100);
@@ -687,7 +687,8 @@ $('mute').onclick=()=>{ const v=media.el; v.muted=!v.muted; $('mute').textConten
 { const _draw=draw; draw=function(){ _draw(); if(recTrack){ const now=performance.now(); if(now-lastReq>=31){ lastReq=now; recTrack.requestFrame(); } } }; }
 
 // ===== 疊小圖 =====
-function ovRect(){ const w=L.W*ov.size/100, h=w*ov.h/ov.w; return {x:ov.x-w/2, y:ov.y-h/2, w, h}; }
+// 大小＝佔畫布寬 %；圓形時就是直徑（之前圓形取短邊，橫的照片最大只到畫面一半左右，2026-12-03 使用者反映太小）
+function ovRect(){ const w=L.W*ov.size/100, h=ov.shape==='none' ? w*ov.h/ov.w : w; return {x:ov.x-w/2, y:ov.y-h/2, w, h}; }
 function drawOv(){
   const r=ovRect(); ctx.save();
   if(ov.shape!=='none'){ // 圓形：以短邊為直徑、置中裁切
