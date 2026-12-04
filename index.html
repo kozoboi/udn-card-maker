@@ -75,6 +75,9 @@ button:disabled{opacity:.3;cursor:not-allowed}
 .frame{position:relative;z-index:1;border:var(--bd);box-shadow:var(--sh);background:#1b1b1b;touch-action:none}
 canvas{display:block;width:100%;height:100%;cursor:grab}
 canvas.drag{cursor:grabbing}
+canvas.mzPaint{cursor:none} canvas.mzMove{cursor:move}
+.mzRing{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111;border-radius:50%;pointer-events:none;z-index:3;display:none;transform:translate(-50%,-50%)}
+button.ghost.on{background:var(--ink);color:var(--y)}
 .status{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--y);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;display:none}
 .pages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .pages .pg{position:relative;border:var(--bd);border-radius:8px;overflow:hidden;cursor:pointer;background:#1b1b1b;padding:0}
@@ -172,6 +175,14 @@ html.locked body>*:not(#gate){visibility:hidden}
           <div class="hint">在預覽圖上直接拖曳小圖就能移動；滑鼠停在小圖上滾輪可縮放。每一頁各自記住。</div>
         </div>
       </div>
+      <div id="mzCtl" style="margin-top:12px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.18)">
+        <div class="row"><label>馬賽克</label><button class="ghost" id="mzToggle">啟用馬賽克</button></div>
+        <div id="mzRows" class="hide">
+          <div class="btns" style="margin-top:8px"><button class="ghost on" id="mzPaint">塗抹</button><button class="ghost" id="mzMove">移動馬賽克</button><button class="ghost" id="mzUndo">復原上一筆</button><button class="ghost" id="mzClear">清除全部馬賽克</button></div>
+          <div class="row"><label>筆刷大小</label><input type="range" id="mzSize" min="36" max="160" value="60"><output id="mzSizeV">60px</output></div>
+          <div class="hint">「塗抹」每畫一筆就是一塊獨立的馬賽克；切到「移動馬賽克」後，直接拖曳畫好的區塊。關閉馬賽克功能，就能恢復拖曳圖片位置。每一頁各自記住，影片也會套用。</div>
+        </div>
+      </div>
       <div id="coverCtl" class="hide" style="margin-top:12px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.18)">
         <div class="row"><label>影片封面</label><select id="coverMode" style="flex:1"><option value="none">不加封面</option><option value="frame">從影片選一格</option><option value="image">上傳封面圖</option></select></div>
         <div class="row hide" id="coverFrameRow"><label>選影格</label><input type="range" id="coverT" min="0" max="100" step="0.1" value="0"><output id="coverTV">0.0 秒</output></div>
@@ -237,7 +248,7 @@ html.locked body>*:not(#gate){visibility:hidden}
 <div class="stage card" id="stage">
   <img class="deco d-jar" src="assets/deco_jar.png" alt="" aria-hidden="true">
   <svg class="spark s1" viewBox="0 0 40 40"><path d="M20 0C21.5 12 28 18.5 40 20 28 21.5 21.5 28 20 40 18.5 28 12 21.5 0 20 12 18.5 18.5 12 20 0Z" fill="#ffffff" stroke="#141414" stroke-width="1.6"/></svg><svg class="spark s2" viewBox="0 0 40 40"><path d="M20 0C21.5 12 28 18.5 40 20 28 21.5 21.5 28 20 40 18.5 28 12 21.5 0 20 12 18.5 18.5 12 20 0Z" fill="#ffffff" stroke="#141414" stroke-width="1.6"/></svg>
-  <div class="frame" id="frame"><canvas id="cv"></canvas></div>
+  <div class="frame" id="frame"><canvas id="cv"></canvas><div class="mzRing" id="mzRing"></div></div>
   <div class="status" id="status"></div>
 </div>
 </main>
@@ -289,6 +300,8 @@ let media = null;        // {type:'image'|'video', el, w, h}
 let tf = {zoom:1, ox:0, oy:0};
 let recording = false;
 let coverOn = false;     // 預覽區目前顯示封面
+let mz = [];             // 馬賽克區塊：[{dabs:[{x,y,r}], dx, dy}]，畫布座標
+let mzOn = false, mzMode = 'paint';
 let ov = null;           // 疊在主圖上的小圖 {el,w,h,name,x,y,size,shape}；x,y＝中心點（畫布座標），size＝寬度佔畫布寬 %
 let pages = [], cur = 0;   // 每頁：{L, media, tf, form, thumb}
 const INNER = {ush34:'ush34in', style34:'style34in'};
@@ -388,13 +401,13 @@ function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').v
 function setReels(f){ ['rFont','rc1','rc2','rc3','rHi'].forEach(id=>{ $(id).value=f[id]??R_DEFAULT[id]; }); $('rEq').checked=!!f.rEq; swatches(); }
 function swatches(){ ['rc1','rc2','rc3','rHi'].forEach(id=>{ $(id+'S').style.background=(RPAL[$(id).value]||RPAL['黑'])[0]; }); }
 function setBarCtl(bw,bh,bdy){ $('bw').value=bw; $('bwV').textContent=bw; $('bh').value=bh; $('bhV').textContent=bh+'%'; $('bdy').value=bdy; $('bdyV').textContent=bdy; document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide',!$('bar').checked||L?.title?.style==='reels')); }
-function snap(){ if(pages[cur]) Object.assign(pages[cur], {L, media, tf:{...tf}, form:readForm(), ov}); }
+function snap(){ if(pages[cur]) Object.assign(pages[cur], {L, media, tf:{...tf}, form:readForm(), ov, mz}); }
 function newPage(lay, m, form){ const c=document.createElement('canvas'); return {L:lay, media:m, tf:coverTf(lay,m), form:{...form}, thumb:c}; }
 function showPage(i){
   if(recording) return;
   snap(); if(media && media.type==='video') media.el.pause();
   cur=i; const p=pages[i]; coverOn=false;
-  media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; ovUI();
+  media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; ovUI(); mz=p.mz||[];
   selectLayout(p.L, true);
   $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%';
   if(media && media.type==='video'){ media.el.play()?.catch(()=>{}); loop(); }
@@ -430,7 +443,7 @@ function removePage(i){
   const p=pages[cur]; media=null; tf=p.tf; // 避免 snap 寫回已刪除頁
   showPageNoSnap(cur);
 }
-function showPageNoSnap(i){ if(media && media.type==='video') media.el.pause(); cur=i; const p=pages[i]; media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; ovUI(); selectLayout(p.L,true);
+function showPageNoSnap(i){ if(media && media.type==='video') media.el.pause(); cur=i; const p=pages[i]; media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; ovUI(); mz=p.mz||[]; selectLayout(p.L,true);
   $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; if(media&&media.type==='video'){media.el.play()?.catch(()=>{});loop();} renderPages(); }
 function movePage(d){ const j=cur+d; if(j<0||j>=pages.length) return; snap(); [pages[cur],pages[j]]=[pages[j],pages[cur]]; cur=j; renderPages(); }
 function drawThumb(p){ const c=p.thumb, w=96, h=Math.round(96*p.L.H/p.L.W); if(c.width!==w||c.height!==h){c.width=w;c.height=h;} c.getContext('2d').drawImage(cv,0,0,w,h); }
@@ -491,6 +504,7 @@ function draw(){
   }
   // 疊小圖：在大圖之上、整個版型之下（漸層、版框、黃色區塊斜線、logo、標題都蓋在它上面）——2026-12-02 使用者指定
   if(ov) drawOv();
+  if(mz.length) drawMosaic();   // 馬賽克：蓋在大圖和小圖上、版型之下
   // 2 底部漸層 60%
   if(L.grad){ const g=GRAD[L.grad]; ctx.save(); ctx.globalAlpha=0.6; ctx.drawImage(IMG.gradient, g.x, g.y, g.w, g.h); ctx.restore(); }
   if(L.frame) ctx.drawImage(IMG[L.frame], 0, 0, W, H);   // Reels 版框（上下黃方格帶、logo、hashtag）
@@ -640,12 +654,17 @@ function drawSub(){
 // ===== 互動：拖曳移動、滾輪縮放 =====
 let drag=null;
 cv.addEventListener('pointerdown',e=>{ if(recording) return;
+  if(mzOn && media){ const p=cvPt(e); // 馬賽克模式：塗抹或移動區塊，不拖曳圖片
+    if(mzMode==='paint'){ const g={dabs:[],dx:0,dy:0}; mz.push(g); mzAdd(g,p); drag={mz:'paint',g}; }
+    else { const g=mzHit(p); if(!g) return; drag={mz:'move',g,sx:p.x,sy:p.y,dx:g.dx,dy:g.dy}; }
+    cv.setPointerCapture(e.pointerId); draw(); return; }
   if(hitOv(e)){ drag={ov:true,x:e.clientX,y:e.clientY,ox:ov.x,oy:ov.y}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); return; } // 先抓小圖
   if(!media) { $('file').click(); return; } drag={x:e.clientX,y:e.clientY,ox:tf.ox,oy:tf.oy}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
-cv.addEventListener('pointermove',e=>{ if(!drag) return; const k=L.W/cv.clientWidth;
+cv.addEventListener('pointermove',e=>{ mzRing(e); if(!drag) return; const k=L.W/cv.clientWidth;
+  if(drag.mz){ const p=cvPt(e); if(drag.mz==='paint') mzAdd(drag.g,p); else { drag.g.dx=drag.dx+p.x-drag.sx; drag.g.dy=drag.dy+p.y-drag.sy; } draw(); return; }
   if(drag.ov){ ov.x=Math.max(0,Math.min(L.W,drag.ox+(e.clientX-drag.x)*k)); ov.y=Math.max(0,Math.min(L.H,drag.oy+(e.clientY-drag.y)*k)); draw(); return; }
   tf.ox=drag.ox+(e.clientX-drag.x)*k; tf.oy=drag.oy+(e.clientY-drag.y)*k; clampTf(); draw(); });
-['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{ drag=null; cv.classList.remove('drag'); }));
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{ if(drag?.mz) snap(); drag=null; cv.classList.remove('drag'); }));
 cv.addEventListener('wheel',e=>{ if(hitOv(e)){ e.preventDefault(); ov.size=Math.max(5,Math.min(200,ov.size*(e.deltaY<0?1.05:1/1.05))); ovUI(); draw(); return; }
   if(!media) return; e.preventDefault(); setZoom(tf.zoom*(e.deltaY<0?1.05:1/1.05)); },{passive:false});
 function setZoom(z){ const old=tf.zoom; tf.zoom=Math.max(1,Math.min(4,z)); tf.ox*=tf.zoom/old; tf.oy*=tf.zoom/old; clampTf(); $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; draw(); }
@@ -685,6 +704,42 @@ $('mute').onclick=()=>{ const v=media.el; v.muted=!v.muted; $('mute').textConten
 
 // 錄影中（手動送格）每畫一次就送一格給錄影器，最多每秒 30 格
 { const _draw=draw; draw=function(){ _draw(); if(recTrack){ const now=performance.now(); if(now-lastReq>=31){ lastReq=now; recTrack.requestFrame(); } } }; }
+
+// ===== 馬賽克 =====
+const mzTmp=document.createElement('canvas');
+function mzBlock(){ return Math.max(10, Math.round(L.W/40)); }   // 格子大小（1080 寬約 27px）
+function drawMosaic(){
+  // 只處理有塗到的範圍（對齊格子），影片每格重畫也不會拖慢
+  const b=mzBlock(); let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  mz.forEach(g=>g.dabs.forEach(d=>{ const x=d.x+g.dx, y=d.y+g.dy; x0=Math.min(x0,x-d.r); y0=Math.min(y0,y-d.r); x1=Math.max(x1,x+d.r); y1=Math.max(y1,y+d.r); }));
+  x0=Math.max(0,Math.floor(x0/b)*b); y0=Math.max(0,Math.floor(y0/b)*b); x1=Math.min(L.W,Math.ceil(x1/b)*b); y1=Math.min(L.H,Math.ceil(y1/b)*b);
+  if(x1<=x0||y1<=y0) return;
+  const w=Math.ceil((x1-x0)/b), h=Math.ceil((y1-y0)/b);
+  if(mzTmp.width!==w||mzTmp.height!==h){ mzTmp.width=w; mzTmp.height=h; }
+  const t=mzTmp.getContext('2d'); t.imageSmoothingEnabled=true; t.imageSmoothingQuality='high'; t.clearRect(0,0,w,h); t.drawImage(cv,x0,y0,w*b,h*b,0,0,w,h);
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.beginPath();
+  mz.forEach(g=>g.dabs.forEach(d=>{ const x=d.x+g.dx, y=d.y+g.dy; ctx.moveTo(x+d.r,y); ctx.arc(x,y,d.r,0,Math.PI*2); }));
+  ctx.clip(); ctx.imageSmoothingEnabled=false; ctx.drawImage(mzTmp,0,0,w,h,x0,y0,w*b,h*b); ctx.restore();
+}
+function cvPt(e){ const b=cv.getBoundingClientRect(), k=L.W/b.width; return {x:(e.clientX-b.left)*k, y:(e.clientY-b.top)*k}; }
+function mzAdd(g,p){ const r=Number($('mzSize').value)/2, last=g.dabs[g.dabs.length-1];
+  if(last){ const dist=Math.hypot(p.x-last.x,p.y-last.y), step=Math.max(2,r/3); if(dist<step) return;
+    for(let s=step;s<dist;s+=step) g.dabs.push({x:last.x+(p.x-last.x)*s/dist, y:last.y+(p.y-last.y)*s/dist, r}); }
+  g.dabs.push({x:p.x,y:p.y,r}); }
+function mzHit(p){ for(let i=mz.length-1;i>=0;i--){ const g=mz[i]; if(g.dabs.some(d=>Math.hypot(p.x-d.x-g.dx,p.y-d.y-g.dy)<=d.r)) return g; } return null; }
+function mzUI(){ $('mzRows').classList.toggle('hide',!mzOn); $('mzToggle').textContent=mzOn?'✓ 馬賽克功能已啟用':'啟用馬賽克'; $('mzToggle').classList.toggle('on',mzOn);
+  $('mzPaint').classList.toggle('on',mzMode==='paint'); $('mzMove').classList.toggle('on',mzMode==='move');
+  cv.classList.toggle('mzPaint',mzOn&&mzMode==='paint'); cv.classList.toggle('mzMove',mzOn&&mzMode==='move'); if(!(mzOn&&mzMode==='paint')) $('mzRing').style.display='none'; }
+function mzRing(e){ const ring=$('mzRing'); if(!(mzOn&&mzMode==='paint')||!media){ ring.style.display='none'; return; }
+  const b=cv.getBoundingClientRect(), f=$('frame').getBoundingClientRect(), d=Number($('mzSize').value)*b.width/L.W;
+  ring.style.display='block'; ring.style.width=ring.style.height=d+'px'; ring.style.left=(e.clientX-f.left)+'px'; ring.style.top=(e.clientY-f.top)+'px'; }
+$('mzToggle').onclick=()=>{ mzOn=!mzOn; mzUI(); };
+$('mzPaint').onclick=()=>{ mzMode='paint'; mzUI(); };
+$('mzMove').onclick=()=>{ mzMode='move'; mzUI(); };
+$('mzUndo').onclick=()=>{ mz.pop(); snap(); draw(); };
+$('mzClear').onclick=()=>{ mz=[]; snap(); draw(); };
+$('mzSize').oninput=e=>{ $('mzSizeV').textContent=e.target.value+'px'; };
+cv.addEventListener('pointerleave',()=>{ $('mzRing').style.display='none'; });
 
 // ===== 疊小圖 =====
 // 大小＝佔畫布寬 %；圓形時就是直徑（之前圓形取短邊，橫的照片最大只到畫面一半左右，2026-12-03 使用者反映太小）
@@ -820,7 +875,7 @@ $('exportAll').onclick=async()=>{
   const out=[]; let k=0;
   for(const {p,i} of imgs){
     k++; status(`打包中 ${k} / ${imgs.length}`);
-    cur=i; media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; L=p.L; cv.width=L.W; cv.height=L.H; draw();
+    cur=i; media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; mz=p.mz||[]; L=p.L; cv.width=L.W; cv.height=L.H; draw();
     out.push({name:`${String(i+1).padStart(2,'0')}_${p.L.name}.png`, data:await toPng()});
   }
   showPageNoSnap(back);
