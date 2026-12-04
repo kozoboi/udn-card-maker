@@ -272,6 +272,8 @@ const LAYOUTS = [
     box:{x:0, y:325, w:1080, h:1446},   // 中間透明區（含斜邊），照片／影片填滿這一段
     logos:[],
     title:{style:'reels', maxW:915, emCap:67, emCap3:62, lineCap:110, lastY:300, pitch:1.30, scy:1.2, tilt:3.5, bord:0.10, bordDark:0.05, shad:0.085}},  // 對照使用者範例（曾智希、Toyz）校正；單位：字身 em
+  // 純圖版（2026-12-05 使用者要求）：沒有 logo、標題、底線字標、漸層，只放照片／影片（疊小圖、馬賽克、封面照樣能用）
+  {id:'pure916', group:'9:16', name:'純圖版', brand:'none', W:1080, H:1920, grad:null, logos:[]},
   {id:'ush34', group:'3:4 首頁', name:'噓星聞首頁版', brand:'ush', W:1080, H:1350, grad:'34',
     logos:[{img:'ush_fist', x:916.56, y:52.56, w:110.88, h:110.88}],
     title:{bottom:1108, maxW:944, size:73.33, lh:1.35, ls:-0.03, bar:true, barColor:'#ffd522', barA:0.44, barB:0.57, barPad:27},
@@ -281,6 +283,7 @@ const LAYOUTS = [
     title:{bottom:1125, maxW:1028, size:73.33, lh:1.35, ls:-0.03, bar:true, barColor:'#6f5972', barA:0.44, barB:0.57, barPad:16,
       quote:{x:874.72, dy:-83.05, w:97.28, h:76.05}},
     sub:{y:1161.35, size:37.33, boxH:53.01, x0:96.25, x1:960.25}},
+  {id:'pure34', group:'3:4 首頁', name:'純圖版', brand:'none', W:1080, H:1350, grad:null, logos:[]},
   {id:'ush34in', group:'3:4 內頁', name:'噓星聞內頁版', brand:'ush', W:1080, H:1350, grad:'34',
     logos:[{img:'ush_fist', x:484.56, y:1105.91, w:110.88, h:110.88}]},
   {id:'style34in', group:'3:4 內頁', name:'style內頁版', brand:'style', W:1080, H:1350, grad:'34',
@@ -831,7 +834,9 @@ $('coverPng').onclick=async()=>{ if(!media?.cover) return; const was=coverOn; co
   const b=await new Promise(r=>cv.toBlob(r,'image/png')); coverOn=was; draw(); await download(b, fileBase()+'_封面.png'); };
 
 // ===== 輸出 =====
-function fileBase(){ const t=($('title').value.split('\n')[0]||'圖卡').trim().slice(0,20).replace(/[\\/:*?"<>|]/g,''); return `${L.name}_${t||'圖卡'}`; }
+function fileBase(){ // 純圖版沒有標題：改用原始檔名
+  const raw = L.title||L.text ? ($('title').value.split('\n')[0]||'圖卡') : (media?.name||'圖卡').replace(/\.[^.]+$/,'');
+  const t=raw.trim().slice(0,20).replace(/[\\/:*?"<>|]/g,''); return `${L.name}_${t||'圖卡'}`; }
 let dlApi; const dlReady = (window.claude && window.claude.use) ? window.claude.use('downloads').then(d=>dlApi=d).catch(()=>dlApi=null) : Promise.resolve(dlApi=null);
 async function download(blob, name){
   await dlReady;
