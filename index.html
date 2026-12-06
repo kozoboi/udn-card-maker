@@ -340,6 +340,7 @@ function selectLayout(l, restoring){
   $('textSec').classList.toggle('hide', !L.text);
   const isReels=L.title?.style==='reels';
   $('reelsCtl').classList.toggle('hide', !isReels);
+  $('fs').max = isReels ? 150 : 130; $('fsV').textContent=$('fs').value+'%'; // Reels 版字級可放到 150%，其他版型維持 130%
   document.querySelectorAll('.classicCtl').forEach(r=>r.classList.toggle('hide', isReels));
   document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide', isReels||!$('bar').checked));
   if(L.title && !restoring){ $('bar').checked = L.title.bar; $('barColor').value = L.title.barColor; setBarCtl(0,100,0); }
@@ -399,7 +400,7 @@ function loadMedia(f){
   });
 }
 function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, rFont:$('rFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked, tb:Object.fromEntries(TB_IDS.map(id=>[id,$(id).value]))}; }
-function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').value=f.fs; $('fsV').textContent=f.fs+'%'; $('ty').value=f.ty; $('tyV').textContent=f.ty;
+function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').max=150; $('fs').value=f.fs; $('fsV').textContent=f.fs+'%'; $('ty').value=f.ty; $('tyV').textContent=f.ty;
   $('bar').checked=f.bar; $('barColor').value=f.barColor; $('shadow').checked=f.shadow; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); setReels(f); if(f.tb) TB_IDS.forEach(id=>{ if(f.tb[id]!=null) $(id).value=f.tb[id]; }); tbOutputs(); }
 function setReels(f){ ['rFont','rc1','rc2','rc3','rHi'].forEach(id=>{ $(id).value=f[id]??R_DEFAULT[id]; }); $('rEq').checked=!!f.rEq; swatches(); }
 function swatches(){ ['rc1','rc2','rc3','rHi'].forEach(id=>{ $(id+'S').style.background=(RPAL[$(id).value]||RPAL['黑'])[0]; }); }
@@ -540,7 +541,8 @@ function drawReelsTitle(){
   setFont(100,F.fam,F.w);
   const w1=lines.map(sg=>ctx.measureText(sg.map(x=>x.t).join('')).width/100);
   const k=$('fs').value/100, cap=(lines.length<=2?T.emCap:T.emCap3)*k;
-  const base=Math.min(cap, T.maxW/Math.max(...w1)), width=base*Math.max(...w1);
+  const maxW=Math.min(T.maxW*Math.max(1,k), 1040); // 字級拉大時，寬度上限一起放寬（最多 1040，不出畫面）
+  const base=Math.min(cap, maxW/Math.max(...w1)), width=base*Math.max(...w1);
   const ems=w1.map(w=>$('rEq').checked ? Math.min(width/w, T.lineCap*k) : base);
   const ys=[T.lastY+Number($('ty').value)];
   for(let i=ems.length-1;i>0;i--) ys.unshift(ys[0]-(ems[i]+ems[i-1])/2*T.pitch);
