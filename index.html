@@ -85,6 +85,7 @@ canvas.mzPaint{cursor:none} canvas.mzMove{cursor:move}
 .newsRow #newsPaste{flex:1}
 .bmLink{flex:none;display:inline-block;padding:7px 12px;border:2px solid var(--ink);border-radius:20px;background:var(--ink);color:var(--y);font-weight:800;font-size:13px;text-decoration:none;cursor:grab;box-shadow:3px 3px 0 #fff}
 #newsHint{margin-top:6px}
+#newsTa{width:100%;height:44px;margin-top:8px;border:2px dashed var(--ink);border-radius:10px;padding:10px;font-size:13px;resize:none;background:var(--card)}
 button.ghost.on{background:var(--ink);color:var(--y)}
 .status{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--y);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;display:none}
 .pages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
@@ -167,6 +168,7 @@ html.locked body>*:not(#gate){visibility:hidden}
     <input type="file" id="file" accept="image/*,video/*" multiple class="hide">
     <input type="file" id="replace" accept="image/*,video/*" class="hide">
     <div class="newsRow"><button class="ghost" id="newsPaste" type="button">貼上新聞（首圖＋標題）</button><a id="bmLink" class="bmLink" href="#" title="把我拖到瀏覽器的書籤列">★ 噓星聞做圖卡</a></div>
+    <textarea id="newsTa" class="hide" placeholder="在這裡按 ⌘V（Windows 按 Ctrl+V）貼上"></textarea>
     <div class="hint" id="newsHint">第一次用：把右邊「★ 噓星聞做圖卡」拖到瀏覽器書籤列。之後在新聞頁按這個書籤，回到這裡按 ⌘V（Windows 按 Ctrl+V）或「貼上新聞」，就會自動做成噓星聞首頁版：放好首圖、人臉置中、上好標題。</div>
     <div id="pagesWrap" class="hide">
       <div class="pagebar"><span id="pageInfo"></span><span class="btns"><button class="ghost" id="mvL" title="往前移">◀</button><button class="ghost" id="mvR" title="往後移">▶</button></span></div>
@@ -1180,6 +1182,7 @@ function breakTitle(t){ // 長標題在中間附近的標點斷成兩行
   return (t.slice(0,best)+(keep?t[best]:'')).trim()+'\n'+t.slice(best+1).trim();
 }
 async function applyNewsPack(txt){
+  $('newsTa').classList.add('hide'); $('newsTa').value='';
   const g=k=>((txt.match(new RegExp('^'+k+'：(.*)$','m'))||[])[1]||'').trim();
   const title=g('標題').split(/\s+[|｜]\s+/)[0].trim(), img=g('首圖'), url=g('網址');
   const lay=LAYOUTS.find(l=>l.id==='ush34'); if(!lay) return;
@@ -1207,12 +1210,16 @@ async function applyNewsPack(txt){
   status(msg); setTimeout(()=>status(''),4500);
 }
 function isNewsPack(t){ return !!t && /^\s*【噓星聞圖卡】/.test(t); }
-document.addEventListener('paste', e=>{ const t=e.clipboardData && e.clipboardData.getData('text/plain'); if(isNewsPack(t)){ e.preventDefault(); applyNewsPack(t); } });
+document.addEventListener('paste', e=>{ const t=e.clipboardData && e.clipboardData.getData('text/plain'); if(isNewsPack(t)){ e.preventDefault(); $('newsTa').blur(); applyNewsPack(t); } });
 $('newsPaste').onclick=async()=>{
   let t=''; try{ t=await navigator.clipboard.readText(); }catch(e){}
   if(isNewsPack(t)) return applyNewsPack(t);
-  status(t ? '剪貼簿裡不是新聞資料：先到新聞頁按「★ 噓星聞做圖卡」書籤' : '請直接按 ⌘V（Windows 按 Ctrl+V）貼上'); setTimeout(()=>status(''),4000);
+  if(t){ status('剪貼簿裡不是新聞資料：先到新聞頁按「★ 噓星聞做圖卡」書籤'); setTimeout(()=>status(''),4000); return; }
+  // 網頁不能自己讀剪貼簿（claude.ai 版會擋）：展開貼上框並把游標放進去，直接按 ⌘V
+  const ta=$('newsTa'); ta.classList.remove('hide'); ta.value=''; ta.focus();
 };
+$('newsTa').addEventListener('blur',()=>setTimeout(()=>$('newsTa').classList.add('hide'),300));
+$('newsTa').addEventListener('input',e=>{ const v=e.target.value; if(isNewsPack(v)){ e.target.value=''; e.target.blur(); applyNewsPack(v); } });
 if(BM_HREF) $('bmLink').href=BM_HREF;
 $('bmLink').addEventListener('click', e=>{ e.preventDefault(); status('不是點它喔：請按住它，拖到瀏覽器上方的書籤列'); setTimeout(()=>status(''),4000); });
 
