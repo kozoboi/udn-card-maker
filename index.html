@@ -1225,6 +1225,12 @@ $('newsPaste').onclick=async()=>{
 $('newsTa').addEventListener('blur',()=>setTimeout(()=>$('newsTa').classList.add('hide'),300));
 $('newsTa').addEventListener('input',e=>{ const v=e.target.value; if(isNewsPack(v)){ e.target.value=''; e.target.blur(); applyNewsPack(v); } });
 if(BM_HREF) $('bmLink').href=BM_HREF;
+// claude.ai 版（有 window.claude）不准網頁自己讀剪貼簿，按鈕讀不到；但使用者直接按 ⌘V 網頁就收得到，所以改說明成「直接按 ⌘V」
+const IN_CLAUDE=!!window.claude;
+if(IN_CLAUDE){
+  $('newsPaste').textContent='直接按 ⌘V 就會貼上新聞';
+  $('newsHint').textContent='第一次用：把右邊「★ 噓星聞做圖卡」拖到瀏覽器書籤列。之後在新聞頁按這個書籤，回到這裡直接按 ⌘V（Windows 按 Ctrl+V）就好，不用按按鈕，會自動做成噓星聞首頁版：放好首圖、人臉置中、上好標題。（按了 ⌘V 沒反應，就先點一下這個網頁空白處再按）';
+}
 $('bmLink').addEventListener('click', e=>{ e.preventDefault(); status('不是點它喔：請按住它，拖到瀏覽器上方的書籤列'); setTimeout(()=>status(''),4000); });
 
 // ===== 啟動 =====
