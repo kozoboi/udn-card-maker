@@ -81,6 +81,10 @@ canvas{display:block;width:100%;height:100%;cursor:grab}
 canvas.drag{cursor:grabbing}
 canvas.mzPaint{cursor:none} canvas.mzMove{cursor:move}
 .mzRing{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111;border-radius:50%;pointer-events:none;z-index:3;display:none;transform:translate(-50%,-50%)}
+.newsRow{display:flex;gap:8px;align-items:center;margin-top:10px}
+.newsRow #newsPaste{flex:1}
+.bmLink{flex:none;display:inline-block;padding:7px 12px;border:2px solid var(--ink);border-radius:20px;background:var(--ink);color:var(--y);font-weight:800;font-size:13px;text-decoration:none;cursor:grab;box-shadow:3px 3px 0 #fff}
+#newsHint{margin-top:6px}
 button.ghost.on{background:var(--ink);color:var(--y)}
 .status{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--y);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;display:none}
 .pages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
@@ -162,6 +166,8 @@ html.locked body>*:not(#gate){visibility:hidden}
     <div class="drop" id="drop">拖曳檔案到這裡，或點一下選擇<small>可一次放多張，每張會自動變成一頁</small></div>
     <input type="file" id="file" accept="image/*,video/*" multiple class="hide">
     <input type="file" id="replace" accept="image/*,video/*" class="hide">
+    <div class="newsRow"><button class="ghost" id="newsPaste" type="button">貼上新聞（首圖＋標題）</button><a id="bmLink" class="bmLink" href="#" title="把我拖到瀏覽器的書籤列">★ 噓星聞做圖卡</a></div>
+    <div class="hint" id="newsHint">第一次用：把右邊「★ 噓星聞做圖卡」拖到瀏覽器書籤列。之後在新聞頁按這個書籤，回到這裡按 ⌘V（Windows 按 Ctrl+V）或「貼上新聞」，就會自動做成噓星聞首頁版：放好首圖、人臉置中、上好標題。</div>
     <div id="pagesWrap" class="hide">
       <div class="pagebar"><span id="pageInfo"></span><span class="btns"><button class="ghost" id="mvL" title="往前移">◀</button><button class="ghost" id="mvR" title="往後移">▶</button></span></div>
       <div class="pages" id="pages"></div>
@@ -954,6 +960,260 @@ $('exportVid').onclick=async()=>{
   const tick=setInterval(()=>{ status(rec.state==='paused' ? '錄製暫停中：回到這個分頁就會接著錄' : `錄製中 ${v.currentTime.toFixed(1)} / ${v.duration.toFixed(1)} 秒`); },200);
   v.onended=()=>{ clearInterval(tick); rec.stop(); v.onended=null; v.play(); };
 };
+
+// ===== 新聞一鍵帶入（2026-12-07）：書籤複製「標題／首圖／網址／內文」→ 這裡 ⌘V → 自動做成噓星聞首頁版 =====
+// 人臉偵測用 pico.js（MIT，github.com/nenadmarkus/picojs），模型 assets/facefinder.bin；都在網頁裡跑，不連外部網站
+const BM_HREF=/*BM-START*/"javascript:(() => { const q = s => document.querySelector(s); const meta = n => ((q('meta[property=\"' + n + '\"]') || q('meta[name=\"' + n + '\"]')) || {}).content || ''; let title = (meta('og:title') || (q('h1') && q('h1').innerText) || document.title).trim(); title = title.split(/\\s+[|｜]\\s+/)[0].trim(); let img = meta('og:image') || meta('twitter:image') || ''; const orig = (img.match(/[?&]u=([^&]+)/) || [])[1]; if (orig) { const html = document.documentElement.innerHTML.replace(/&amp;/g, '&'); let best = null, area = 0; const re = /https:\\/\\/pgw\\.udn\\.com\\.tw\\/gw\\/photo\\.php\\?[^\"'\\s<>]+/g; for (const u of html.match(re) || []) { if (u.indexOf(orig) < 0) continue; const sw = +((u.match(/[?&]sw=(\\d+)/) || [])[1] || 0), sh = +((u.match(/[?&]sh=(\\d+)/) || [])[1] || 0); if (sw * sh > area) { area = sw * sh; best = u; } } if (best) { const sw = +((best.match(/[?&]sw=(\\d+)/) || [])[1] || 1280); img = best.replace(/&(w|fw|sl|nt)=[^&]*/g, '') + '&w=' + Math.min(sw, 1600); } } let body = q('.article-content__editor') || q('.article__content') || q('#story_body_content') || q('.article-body') || q('article'); if (!body) { const score = new Map(); document.querySelectorAll('p').forEach(p => { const k = p.parentElement; score.set(k, (score.get(k) || 0) + p.innerText.trim().length); }); body = ([...score.entries()].sort((a, b) => b[1] - a[1])[0] || [])[0] || document.body; } const STOP = /^(延伸閱讀|更多新聞|相關新聞|編輯推薦|看更多|推薦閱讀|★|【延伸)/; const lines = []; for (const p of body.querySelectorAll('p, h2, h3')) { if (p.closest('figure, figcaption, aside, a, nav, [class*=\"nav\"], [class*=\"related\"], [class*=\"recommend\"], .article-content__image, .photo-container')) continue; const t = p.innerText.replace(/\\s+/g, ' ').trim(); if (!t) continue; const a = p.querySelector('a'); if (a && a.innerText.trim() === t) continue; if (STOP.test(t)) break; lines.push(t); } const text = ('【噓星聞圖卡】\\n標題：' + title + '\\n首圖：' + img + '\\n網址：' + location.href + '\\n\\n' + lines.join('\\n')).slice(0, 9000); const toast = (msg, ok) => { const d = document.createElement('div'); d.textContent = msg; d.style.cssText = 'position:fixed;z-index:2147483647;left:50%25;top:24px;transform:translateX(-50%25);background:#141414;color:' + (ok ? '#ffde59' : '#fff') + ';font:700 15px/1.4 -apple-system,\"PingFang TC\",sans-serif;padding:12px 18px;border-radius:24px;border:2px solid #ffde59;box-shadow:4px 4px 0 #ffde59;max-width:90vw'; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }; const okMsg = '已複製「' + title.slice(0, 16) + '」' + (img ? '＋首圖' : '（找不到首圖）') + '，回圖卡網頁按 ⌘V（Ctrl+V）'; const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); toast(ok ? okMsg : '複製失敗，請再按一次書籤', ok); }; if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(() => toast(okMsg, true), fallback); } else fallback(); })(); void 0;"/*BM-END*/;
+const picoLib=(()=>{
+/* This library is released under the MIT license, see https://github.com/nenadmarkus/picojs */
+const pico = {}
+
+pico.unpack_cascade = function(bytes)
+{
+	//
+	const dview = new DataView(new ArrayBuffer(4));
+	/*
+		we skip the first 8 bytes of the cascade file
+		(cascade version number and some data used during the learning process)
+	*/
+	let p = 8;
+	/*
+		read the depth (size) of each tree first: a 32-bit signed integer
+	*/
+	dview.setUint8(0, bytes[p+0]), dview.setUint8(1, bytes[p+1]), dview.setUint8(2, bytes[p+2]), dview.setUint8(3, bytes[p+3]);
+	const tdepth = dview.getInt32(0, true);
+	p = p + 4
+	/*
+		next, read the number of trees in the cascade: another 32-bit signed integer
+	*/
+	dview.setUint8(0, bytes[p+0]), dview.setUint8(1, bytes[p+1]), dview.setUint8(2, bytes[p+2]), dview.setUint8(3, bytes[p+3]);
+	const ntrees = dview.getInt32(0, true);
+	p = p + 4
+	/*
+		read the actual trees and cascade thresholds
+	*/
+	const tcodes_ls = [];
+	const tpreds_ls = [];
+	const thresh_ls = [];
+	for(let t=0; t<ntrees; ++t)
+	{
+		// read the binary tests placed in internal tree nodes
+		Array.prototype.push.apply(tcodes_ls, [0, 0, 0, 0]);
+		Array.prototype.push.apply(tcodes_ls, bytes.slice(p, p+4*Math.pow(2, tdepth)-4));
+		p = p + 4*Math.pow(2, tdepth)-4;
+		// read the prediction in the leaf nodes of the tree
+		for(let i=0; i<Math.pow(2, tdepth); ++i)
+		{
+			dview.setUint8(0, bytes[p+0]), dview.setUint8(1, bytes[p+1]), dview.setUint8(2, bytes[p+2]), dview.setUint8(3, bytes[p+3]);
+			tpreds_ls.push(dview.getFloat32(0, true));
+			p = p + 4;
+		}
+		// read the threshold
+		dview.setUint8(0, bytes[p+0]), dview.setUint8(1, bytes[p+1]), dview.setUint8(2, bytes[p+2]), dview.setUint8(3, bytes[p+3]);
+		thresh_ls.push(dview.getFloat32(0, true));
+		p = p + 4;
+	}
+	const tcodes = new Int8Array(tcodes_ls);
+	const tpreds = new Float32Array(tpreds_ls);
+	const thresh = new Float32Array(thresh_ls);
+	/*
+		construct the classification function from the read data
+	*/
+	function classify_region(r, c, s, pixels, ldim)
+	{
+		 r = 256*r;
+		 c = 256*c;
+		 let root = 0;
+		 let o = 0.0;
+		 const pow2tdepth = Math.pow(2, tdepth) >> 0; // '>>0' transforms this number to int
+
+		 for(let i=0; i<ntrees; ++i)
+		 {
+			let idx = 1;
+			for(let j=0; j<tdepth; ++j)
+				// we use '>> 8' here to perform an integer division: this seems important for performance
+				idx = 2*idx + (pixels[((r+tcodes[root + 4*idx + 0]*s) >> 8)*ldim+((c+tcodes[root + 4*idx + 1]*s) >> 8)]<=pixels[((r+tcodes[root + 4*idx + 2]*s) >> 8)*ldim+((c+tcodes[root + 4*idx + 3]*s) >> 8)]);
+
+			 o = o + tpreds[pow2tdepth*i + idx-pow2tdepth];
+
+			 if(o<=thresh[i])
+				 return -1;
+
+			 root += 4*pow2tdepth;
+		}
+		return o - thresh[ntrees-1];
+	}
+	/*
+		we're done
+	*/
+	return classify_region;
+}
+
+pico.run_cascade = function(image, classify_region, params)
+{
+	const pixels = image.pixels;
+	const nrows = image.nrows;
+	const ncols = image.ncols;
+	const ldim = image.ldim;
+
+	const shiftfactor = params.shiftfactor;
+	const minsize = params.minsize;
+	const maxsize = params.maxsize;
+	const scalefactor = params.scalefactor;
+
+	let scale = minsize;
+	const detections = [];
+
+	while(scale<=maxsize)
+	{
+		const step = Math.max(shiftfactor*scale, 1) >> 0; // '>>0' transforms this number to int
+		const offset = (scale/2 + 1) >> 0;
+
+		for(let r=offset; r<=nrows-offset; r+=step)
+			for(let c=offset; c<=ncols-offset; c+=step)
+			{
+				const q = classify_region(r, c, scale, pixels, ldim);
+				if (q > 0.0)
+					detections.push([r, c, scale, q]);
+			}
+		
+		scale = scale*scalefactor;
+	}
+
+    return detections;
+}
+
+pico.cluster_detections = function(dets, iouthreshold)
+{
+	/*
+		sort detections by their score
+	*/
+	dets = dets.sort(function(a, b) {
+		return b[3] - a[3];
+	});
+	/*
+		this helper function calculates the intersection over union for two detections
+	*/
+	function calculate_iou(det1, det2)
+	{
+		// unpack the position and size of each detection
+		const r1=det1[0], c1=det1[1], s1=det1[2];
+		const r2=det2[0], c2=det2[1], s2=det2[2];
+		// calculate detection overlap in each dimension
+		const overr = Math.max(0, Math.min(r1+s1/2, r2+s2/2) - Math.max(r1-s1/2, r2-s2/2));
+		const overc = Math.max(0, Math.min(c1+s1/2, c2+s2/2) - Math.max(c1-s1/2, c2-s2/2));
+		// calculate and return IoU
+		return overr*overc/(s1*s1+s2*s2-overr*overc);
+	}
+	/*
+		do clustering through non-maximum suppression
+	*/
+	const assignments = new Array(dets.length).fill(0);
+	const clusters = [];
+	for(let i=0; i<dets.length; ++i)
+	{
+		// is this detection assigned to a cluster?
+		if(assignments[i]==0)
+		{
+			// it is not:
+			// now we make a cluster out of it and see whether some other detections belong to it
+			let r=0.0, c=0.0, s=0.0, q=0.0, n=0;
+			for(let j=i; j<dets.length; ++j)
+				if(calculate_iou(dets[i], dets[j])>iouthreshold)
+				{
+					assignments[j] = 1;
+					r = r + dets[j][0];
+					c = c + dets[j][1];
+					s = s + dets[j][2];
+					q = q + dets[j][3];
+					n = n + 1;
+				}
+			// make a cluster representative
+			clusters.push([r/n, c/n, s/n, q]);
+		}
+	}
+
+	return clusters;
+}
+
+
+return pico; })();
+let picoClassify=null;
+async function loadPico(){ if(picoClassify) return picoClassify;
+  const buf=await fetch('assets/facefinder.bin').then(r=>{ if(!r.ok) throw new Error('facefinder'); return r.arrayBuffer(); });
+  return picoClassify=picoLib.unpack_cascade(new Int8Array(buf)); }
+async function detectFaces(el, w, h){ // 回傳原圖座標的人臉 [{x,y,s,q}]
+  const cls=await loadPico(); const k=Math.min(1, 720/Math.max(w,h)), cw=Math.round(w*k), ch=Math.round(h*k);
+  const c=document.createElement('canvas'); c.width=cw; c.height=ch; const g=c.getContext('2d'); g.drawImage(el,0,0,cw,ch);
+  const d=g.getImageData(0,0,cw,ch).data, px=new Uint8Array(cw*ch);
+  for(let i=0;i<cw*ch;i++) px[i]=(2*d[i*4]+7*d[i*4+1]+d[i*4+2])/10;
+  const dets=picoLib.run_cascade({pixels:px,nrows:ch,ncols:cw,ldim:cw}, cls, {shiftfactor:0.1, minsize:Math.max(20,Math.round(Math.min(cw,ch)*0.04)), maxsize:Math.max(cw,ch), scalefactor:1.1});
+  return picoLib.cluster_detections(dets,0.2).filter(f=>f[3]>FACE_Q).map(f=>({x:f[1]/k, y:f[0]/k, s:f[2]/k, q:f[3]}));
+}
+const FACE_Q=40; // 人臉可信度門檻（實測調整）
+function clampTfFor(lay,m,t){ const b=boxOf(lay), s=Math.max(b.w/m.w,b.h/m.h)*t.zoom, mx=Math.max(0,(m.w*s-b.w)/2), my=Math.max(0,(m.h*s-b.h)/2);
+  t.ox=Math.max(-mx,Math.min(mx,t.ox)); t.oy=Math.max(-my,Math.min(my,t.oy)); return t; }
+async function faceTf(lay, m){ // 把人臉（多人時取所有主要人臉的範圍中心）移到畫面水平中央、標題上方
+  const t=coverTf(lay,m); if(!m||m.type!=='image') return {t, faces:[]};
+  let faces=[]; try{ faces=await detectFaces(m.el, m.w, m.h); }catch(e){ console.warn(e); return {t, faces:[]}; }
+  if(!faces.length) return {t, faces};
+  const big=Math.max(...faces.map(f=>f.s)); faces=faces.filter(f=>f.s>=big*0.45).sort((p,q)=>p.x-q.x); // 太小的是背景路人
+  const b=boxOf(lay), s=Math.max(b.w/m.w,b.h/m.h), vis=b.w/s*0.96; // 畫面左右放得下的原圖寬度
+  // 臉散太開放不下時：挑「完整放得進畫面、分數最高」的一段連續人臉（分數＝臉大小×可信度），不要把旁邊的人切一半
+  const wt=f=>f.s*f.s*Math.min(f.q,150); let pick=[faces[0]], best=-1;
+  for(let i=0;i<faces.length;i++) for(let j=i;j<faces.length;j++){
+    const span=(faces[j].x+faces[j].s/2)-(faces[i].x-faces[i].s/2); if(span>vis && j>i) break;
+    const sub=faces.slice(i,j+1), sc=sub.reduce((a,f)=>a+wt(f),0); if(sc>best){ best=sc; pick=sub; } }
+  const x0=Math.min(...pick.map(f=>f.x-f.s/2)), x1=Math.max(...pick.map(f=>f.x+f.s/2)), y0=Math.min(...pick.map(f=>f.y-f.s/2)), y1=Math.max(...pick.map(f=>f.y+f.s/2));
+  const fx=(x0+x1)/2, fy=(y0+y1)/2;
+  const tx=lay.W/2, ty=lay.H*0.36; // 臉放在標題上方
+  t.ox=tx-(b.x+b.w/2)-(fx-m.w/2)*s; t.oy=ty-(b.y+b.h/2)-(fy-m.h/2)*s;
+  return {t:clampTfFor(lay,m,t), faces};
+}
+function breakTitle(t){ // 長標題在中間附近的標點斷成兩行
+  t=t.replace(/\s+/g,' ').trim(); if(t.length<=13) return t;
+  const mid=t.length/2; let best=-1, bd=1e9;
+  for(let i=Math.floor(t.length*0.3); i<=Math.ceil(t.length*0.72); i++){ if(/[！？!?，,、：:；;。…　 ]/.test(t[i])){ const d=Math.abs(i+1-mid); if(d<bd){ bd=d; best=i; } } }
+  if(best<0) return t.slice(0,Math.ceil(mid))+'\n'+t.slice(Math.ceil(mid));
+  const keep=/[！？!?…]/.test(t[best]);
+  return (t.slice(0,best)+(keep?t[best]:'')).trim()+'\n'+t.slice(best+1).trim();
+}
+async function applyNewsPack(txt){
+  const g=k=>((txt.match(new RegExp('^'+k+'：(.*)$','m'))||[])[1]||'').trim();
+  const title=g('標題').split(/\s+[|｜]\s+/)[0].trim(), img=g('首圖'), url=g('網址');
+  const lay=LAYOUTS.find(l=>l.id==='ush34'); if(!lay) return;
+  status('讀取首圖中…');
+  let m=null;
+  if(img){ try{ const r=await fetch(img,{mode:'cors'}); if(!r.ok) throw new Error(r.status); const b=await r.blob();
+      m=await loadMedia(new File([b], (title||'首圖').slice(0,20).replace(/[\\/:*?"<>|]/g,'')+'.jpg', {type:b.type||'image/jpeg'})); }catch(e){ console.warn(e); m=null; } }
+  let faces=[], t=coverTf(lay,m);
+  if(m){ status('找人臉中…'); ({t, faces}=await faceTf(lay,m)); }
+  if(media && media.type==='video') media.el.pause();
+  snap();
+  const form={...readForm(), title:breakTitle(title)||$('title').value, fs:'100', ty:'0', bar:lay.title.bar, barColor:lay.title.barColor, bw:'0', bh:'100', bdy:'0', tFont:'serif'};
+  let at=cur;
+  if(pages[cur] && pages[cur].media){ pages.push(newPage(lay, m, form)); at=pages.length-1; }
+  const p=pages[at]; p.L=lay; p.media=m; p.tf=t; p.form=form; p.ov=null; p.mz=[];
+  showPageNoSnap(at);
+  const rt=document.getElementById('rawText'), ur=document.getElementById('urls'); // 完整版：順便填好「建議社群文案」
+  const body=txt.split(/\n\s*\n/).slice(1).join('\n').trim();
+  if(rt && body){ rt.value=`標題：${title}\n網址：${url}\n\n${body}`; }
+  if(ur && url && !ur.value.trim()) ur.value=url;
+  const msg = !img ? '這則新聞找不到首圖，標題已放好，請自己拖照片進來'
+    : !m ? '首圖讀不到（那個網站不讓別的網頁讀圖），標題已放好，請另存照片再拖進來'
+    : faces.length ? `已套好首頁版：找到 ${faces.length} 張臉並置中`
+    : '已套好首頁版：沒找到明顯人臉，可拖曳照片調整';
+  status(msg); setTimeout(()=>status(''),4500);
+}
+function isNewsPack(t){ return !!t && /^\s*【噓星聞圖卡】/.test(t); }
+document.addEventListener('paste', e=>{ const t=e.clipboardData && e.clipboardData.getData('text/plain'); if(isNewsPack(t)){ e.preventDefault(); applyNewsPack(t); } });
+$('newsPaste').onclick=async()=>{
+  let t=''; try{ t=await navigator.clipboard.readText(); }catch(e){}
+  if(isNewsPack(t)) return applyNewsPack(t);
+  status(t ? '剪貼簿裡不是新聞資料：先到新聞頁按「★ 噓星聞做圖卡」書籤' : '請直接按 ⌘V（Windows 按 Ctrl+V）貼上'); setTimeout(()=>status(''),4000);
+};
+if(BM_HREF) $('bmLink').href=BM_HREF;
+$('bmLink').addEventListener('click', e=>{ e.preventDefault(); status('不是點它喔：請按住它，拖到瀏覽器上方的書籤列'); setTimeout(()=>status(''),4000); });
 
 // ===== 啟動 =====
 (async()=>{
