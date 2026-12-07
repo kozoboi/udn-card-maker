@@ -169,7 +169,7 @@ html.locked body>*:not(#gate){visibility:hidden}
     <input type="file" id="replace" accept="image/*,video/*" class="hide">
     <div class="newsRow"><button class="ghost" id="newsPaste" type="button">貼上新聞（首圖＋標題）</button><a id="bmLink" class="bmLink" href="#" title="把我拖到瀏覽器的書籤列">★ 噓星聞做圖卡</a></div>
     <textarea id="newsTa" class="hide" placeholder="在這裡按 ⌘V（Windows 按 Ctrl+V）貼上"></textarea>
-    <div class="hint" id="newsHint">第一次用：把右邊「★ 噓星聞做圖卡」拖到瀏覽器書籤列。之後在新聞頁按這個書籤，回到這裡按 ⌘V（Windows 按 Ctrl+V）或「貼上新聞」，就會自動做成噓星聞首頁版：放好首圖、人臉置中、上好標題。</div>
+    <div class="hint" id="newsHint">第一次用：把右邊「★ 噓星聞做圖卡」拖到瀏覽器書籤列。</div>
     <div id="pagesWrap" class="hide">
       <div class="pagebar"><span id="pageInfo"></span><span class="btns"><button class="ghost" id="mvL" title="往前移">◀</button><button class="ghost" id="mvR" title="往後移">▶</button></span></div>
       <div class="pages" id="pages"></div>
@@ -1229,7 +1229,6 @@ if(BM_HREF) $('bmLink').href=BM_HREF;
 const IN_CLAUDE=!!window.claude;
 if(IN_CLAUDE){
   $('newsPaste').textContent='直接按 ⌘V 就會貼上新聞';
-  $('newsHint').textContent='第一次用：把右邊「★ 噓星聞做圖卡」拖到瀏覽器書籤列。之後在新聞頁按這個書籤，回到這裡直接按 ⌘V（Windows 按 Ctrl+V）就好，不用按按鈕，會自動做成噓星聞首頁版：放好首圖、人臉置中、上好標題。（按了 ⌘V 沒反應，就先點一下這個網頁空白處再按）';
 }
 $('bmLink').addEventListener('click', e=>{ e.preventDefault(); status('不是點它喔：請按住它，拖到瀏覽器上方的書籤列'); setTimeout(()=>status(''),4000); });
 
