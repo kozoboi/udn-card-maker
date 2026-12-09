@@ -221,7 +221,7 @@ html.locked body>*:not(#gate){visibility:hidden}
     <div id="reelsCtl" class="hide">
       <div class="row"><label>字體</label><select id="rFont"><option value="mantou">饅頭黑體（預設）</option><option value="serif">思源宋體 超粗</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option></select></div>
       <div class="row"><label>每行等寬</label><input type="checkbox" id="rEq"><span class="hint" style="margin:0">短的行自動放大到和最長一行一樣寬</span></div>
-      <div class="row"><label>快速配色</label><span class="btns"><button class="ghost" type="button" data-preset="橘,黑,紅">橘黑紅</button><button class="ghost" type="button" data-preset="淺藍,米,紅">藍米</button><button class="ghost" type="button" data-preset="紅,黑,橘">紅黑橘</button></span></div>
+      <div class="row"><label>快速配色</label><span class="btns"><button class="ghost" type="button" data-preset="橘,黑,紅">橘黑紅</button><button class="ghost" type="button" data-preset="淺藍,米,紅">藍米</button><button class="ghost" type="button" data-preset="紅,黑,橘">紅黑橘</button><button class="ghost" type="button" data-preset="黑字黃框,金黃,黑字黃框,金黃">黑黃</button></span></div>
       <div class="row"><label>第 1 行顏色</label><select id="rc1" class="csel"></select><span class="sw" id="rc1S"></span></div>
       <div class="row"><label>第 2 行顏色</label><select id="rc2" class="csel"></select><span class="sw" id="rc2S"></span></div>
       <div class="row"><label>第 3 行顏色</label><select id="rc3" class="csel"></select><span class="sw" id="rc3S"></span></div>
@@ -324,7 +324,9 @@ const INNER = {ush34:'ush34in', style34:'style34in'};
 // Reels 標題配色（同 make_reels.py）：名稱 → [字色, 框色]；淺色字用深色框
 const DARK_EDGE='#1A1420';
 const RPAL={'橘':['#E86C12','#fff'],'紅':['#D9201A','#fff'],'黑':['#111111','#fff'],'粉':['#E767B2','#fff'],'紫':['#B85CE8','#fff'],'綠':['#5ACC8C','#fff'],'藍':['#40A0F0','#fff'],
-  '黃':['#F3F41B',DARK_EDGE],'米':['#F2C99A',DARK_EDGE],'淺藍':['#BDEFF2',DARK_EDGE],'白':['#FFFFFF',DARK_EDGE]};
+  '黃':['#F3F41B',DARK_EDGE],'米':['#F2C99A',DARK_EDGE],'淺藍':['#BDEFF2',DARK_EDGE],'白':['#FFFFFF',DARK_EDGE],
+  // 2026-12-09 黑黃配色（使用者給的範例）：黑字黃框＋金黃字黑框
+  '金黃':['#F2C81E',DARK_EDGE],'黑字黃框':['#111111','#F2C81E']};
 // CP and U-Fo 是日文字型，少數繁中字沒有，缺的字自動用饅頭黑體補
 const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}, line:{fam:'"LINESeed","Mantou"',w:800}, cpufo:{fam:'"CPUFo","Mantou"',w:400}};
 const TB_IDS=["tbTitle", "tbColor", "tbTFont", "tbTs", "tbBody", "tbBFont", "tbBs", "tbY", "tbGap", "tbDark"];
@@ -704,13 +706,13 @@ document.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
 
 // ===== 文字控制 =====
 ['title','sub','bar','barColor','shadow'].forEach(id=>$(id).addEventListener('input',draw));
-document.querySelectorAll('.csel').forEach(sel=>{ Object.keys(RPAL).forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n+'色'; sel.appendChild(o); }); });
+document.querySelectorAll('.csel').forEach(sel=>{ Object.keys(RPAL).forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n.includes('框')?n:n+'色'; sel.appendChild(o); }); });
 setReels(R_DEFAULT);
 TB_IDS.forEach(id=>$(id).addEventListener('input',()=>{ tbOutputs(); draw(); }));
 document.querySelectorAll('.tbc').forEach(b=>b.onclick=()=>{ $('tbColor').value=b.dataset.c; draw(); });
 $('tFont').addEventListener('change',draw);
 ['rFont','rc1','rc2','rc3','rHi','rEq'].forEach(id=>$(id).addEventListener('change',()=>{ swatches(); draw(); }));
-document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{ const [a,c,d]=b.dataset.preset.split(','); $('rc1').value=a; $('rc2').value=c; $('rc3').value=d; $('rHi').value=d==='紅'?'紅':'紅'; swatches(); draw(); });
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{ const [a,c,d,h]=b.dataset.preset.split(','); $('rc1').value=a; $('rc2').value=c; $('rc3').value=d; $('rHi').value=h||'紅'; swatches(); draw(); });
 $('fs').oninput=e=>{ $('fsV').textContent=e.target.value+'%'; draw(); };
 $('ty').oninput=e=>{ $('tyV').textContent=e.target.value; draw(); };
 $('bw').oninput=e=>{ $('bwV').textContent=e.target.value; draw(); };
