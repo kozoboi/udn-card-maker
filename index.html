@@ -482,7 +482,8 @@ function renderPages(){
   $('pageInfo').textContent=`共 ${pages.length} 頁，目前第 ${cur+1} 頁`;
   $('mvL').disabled=cur===0; $('mvR').disabled=cur===pages.length-1;
   $('exportAll').disabled = n<1;
-  $('exportAll').textContent = `全部下載 ZIP（${n} 張）`;
+  const nv=pages.filter(p=>p.media&&p.media.type==='video').length;
+  $('exportAll').textContent = `全部下載 ZIP（${[n-nv?(n-nv)+' 張':'', nv?nv+' 支影片':''].filter(Boolean).join('＋')}）`;
 }
 function updateMediaUI(){
   $('mediaCtl').classList.toggle('hide', !media);
@@ -891,32 +892,40 @@ $('exportAll').onclick=async()=>{
   if(!window.fontsReady){ status('字體還在載入，請稍等幾秒再下載'); setTimeout(()=>status(''),2500); return; }
   if(recording) return;
   snap(); const back=cur, list=pages.map((p,i)=>({p,i})).filter(x=>x.p.media);
-  const imgs=list.filter(x=>x.p.media.type==='image'), vids=list.length-imgs.length;
-  if(!imgs.length){ status('影片請用「下載高清影片 MP4」逐支下載'); setTimeout(()=>status(''),3000); return; }
+  const nImg=list.filter(x=>x.p.media.type==='image').length, vids=list.length-nImg;
   document.querySelectorAll('aside button').forEach(b=>b.disabled=true);
   const out=[]; let k=0;
-  for(const {p,i} of imgs){
-    k++; status(`打包中 ${k} / ${imgs.length}`);
+  for(const {p,i} of list){
+    k++; const nm=`${String(i+1).padStart(2,'0')}_${p.L.name}`;
+    if(p.media.type==='video'){ // 影片要邊播邊錄，片長多久就等多久
+      showPageNoSnap(i); document.querySelectorAll('aside button').forEach(b=>b.disabled=true);
+      const r=await recordVideo(`打包 ${k} / ${list.length}：影片`);
+      if(r) out.push({name:`${nm}.${r.ext}`, data:new Uint8Array(await r.blob.arrayBuffer())});
+      continue;
+    }
+    status(`打包中 ${k} / ${list.length}`);
+    if(media&&media.type==='video') media.el.pause();
     cur=i; media=p.media; tf={...p.tf}; writeForm(p.form); ov=p.ov||null; mz=p.mz||[]; L=p.L; cv.width=L.W; cv.height=L.H; draw();
-    out.push({name:`${String(i+1).padStart(2,'0')}_${p.L.name}.png`, data:await toPng()});
+    out.push({name:`${nm}.png`, data:await toPng()});
   }
   showPageNoSnap(back);
   document.querySelectorAll('aside button').forEach(b=>b.disabled=false); renderPages(); updateMediaUI();
   const first=(pages.find(p=>p.L.title&&p.form.title.trim())?.form.title.split('\n')[0]||'圖卡').trim().slice(0,20).replace(/[\\/:*?"<>|]/g,'');
-  status(vids?`已打包 ${imgs.length} 張；${vids} 支影片請另外下載`:'');
-  await download(makeZip(out), `${first}_${imgs.length}張.zip`);
-  if(vids) setTimeout(()=>status(''),3500);
+  status('');
+  await download(makeZip(out), `${first}_${[nImg?nImg+'張':'', vids?vids+'支影片':''].filter(Boolean).join('')}.zip`);
 };
 
 let audioCtx=null, audioDest=null, audioSrc=null;
 let recTrack=null, lastReq=0, onVis=null;
-$('exportVid').onclick=async()=>{
-  if(!media||media.type!=='video'||recording) return;
+// 2026-12-09：錄影抽成 recordVideo()，單支下載和「全部下載 ZIP」共用（ZIP 也要包影片）
+$('exportVid').onclick=async()=>{ const r=await recordVideo(false); if(r) download(r.blob, fileBase()+'.'+r.ext); };
+function recordVideo(inZip){ return new Promise(async resolve=>{
+  if(!media||media.type!=='video'||recording) return resolve(null);
   const v=media.el;
   // 一定要 avc1：avc3 在 iPhone／Mac（QuickTime、相簿）只有聲音沒畫面（2026-12-01 使用者回報）
   const types=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
   const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
-  if(!mime){ status('這個瀏覽器不支援錄製影片，請改用 Chrome 或 Safari'); return; }
+  if(!mime){ status('這個瀏覽器不支援錄製影片，請改用 Chrome 或 Safari'); return resolve(null); }
   // 手動送格：captureStream(0) 不會自己抓畫面，只有 requestFrame() 才送一格。
   // 這樣錄影器拿到的第一格一定是封面，不會混進錄之前的舊畫面（2026-12-01 使用者成品第一格是舊畫面，縮圖錯誤）
   const manual=!!(window.CanvasCaptureMediaStreamTrack&&CanvasCaptureMediaStreamTrack.prototype.requestFrame);
@@ -936,9 +945,9 @@ $('exportVid').onclick=async()=>{
   const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   rec.onstop=()=>{ recording=false; recTrack=null; document.removeEventListener('visibilitychange',onVis); if(quiet&&audioSrc) try{ audioSrc.connect(audioCtx.destination); }catch(e){} v.loop=true; v.muted=true; $('mute').textContent='開聲音'; status('');
     const ext=mime.includes('mp4')?'mp4':'webm'; let out=new Blob(chunks,{type:mime.split(';')[0]});
-    const fin=async()=>{ if(coverJpg){ try{ out=await mp4WithCover(out, coverJpg); }catch(e){ console.warn('cover',e); } } download(out, fileBase()+'.'+ext); };
+    const fin=async()=>{ if(coverJpg){ try{ out=await mp4WithCover(out, coverJpg); }catch(e){ console.warn('cover',e); } } resolve({blob:out, ext}); };
     fin();
-    document.querySelectorAll('aside button').forEach(b=>b.disabled=false); };
+    if(!inZip) document.querySelectorAll('aside button').forEach(b=>b.disabled=false); };
   recording=true; document.querySelectorAll('aside button').forEach(b=>b.disabled=true);
   v.pause(); v.loop=false; v.muted=false;
   await new Promise(r=>{ v.onseeked=()=>{ v.onseeked=null; r(); }; v.currentTime=0; });
@@ -959,9 +968,10 @@ $('exportVid').onclick=async()=>{
     else if(rec.state==='paused'){ rec.resume(); v.play()?.catch(()=>{}); loop(); } };
   document.addEventListener('visibilitychange',onVis);
   await v.play(); loop();
-  const tick=setInterval(()=>{ status(rec.state==='paused' ? '錄製暫停中：回到這個分頁就會接著錄' : `錄製中 ${v.currentTime.toFixed(1)} / ${v.duration.toFixed(1)} 秒`); },200);
+  const pre=inZip||'';
+  const tick=setInterval(()=>{ status(rec.state==='paused' ? '錄製暫停中：回到這個分頁就會接著錄' : `${pre}錄製中 ${v.currentTime.toFixed(1)} / ${v.duration.toFixed(1)} 秒`); },200);
   v.onended=()=>{ clearInterval(tick); rec.stop(); v.onended=null; v.play(); };
-};
+}); }
 
 // ===== 新聞一鍵帶入（2026-12-07）：書籤複製「標題／首圖／網址／內文」→ 這裡 ⌘V → 自動做成噓星聞首頁版 =====
 // 人臉偵測用 pico.js（MIT，github.com/nenadmarkus/picojs），模型 assets/facefinder.json（base64）；都在網頁裡跑，不連外部網站
