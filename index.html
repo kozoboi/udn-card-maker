@@ -217,6 +217,7 @@ html.locked body>*:not(#gate){visibility:hidden}
     <div class="row barCtl"><label>色塊寬度</label><input type="range" id="bw" min="-80" max="200" value="0"><output id="bwV">0</output></div>
     <div class="row barCtl"><label>色塊高度</label><input type="range" id="bh" min="30" max="250" value="100"><output id="bhV">100%</output></div>
     <div class="row barCtl"><label>色塊上下</label><input type="range" id="bdy" min="-100" max="100" value="0"><output id="bdyV">0</output></div>
+    <div class="row quoteCtl hide"><label>引號上下</label><input type="range" id="qdy" min="-500" max="300" value="0"><output id="qdyV">0</output></div>
     <div class="row classicCtl"><label>文字陰影</label><input type="checkbox" id="shadow" checked></div>
     <div id="reelsCtl" class="hide">
       <div class="row"><label>字體</label><select id="rFont"><option value="mantou">饅頭黑體（預設）</option><option value="serif">思源宋體 超粗</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option></select></div>
@@ -358,6 +359,7 @@ function selectLayout(l, restoring){
   $('fs').max = isReels ? 150 : 130; $('fsV').textContent=$('fs').value+'%'; // Reels 版字級可放到 150%，其他版型維持 130%
   document.querySelectorAll('.classicCtl').forEach(r=>r.classList.toggle('hide', isReels));
   document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide', isReels||!$('bar').checked));
+  document.querySelectorAll('.quoteCtl').forEach(r=>r.classList.toggle('hide', !L.title?.quote));
   if(L.title && !restoring){ $('bar').checked = L.title.bar; $('barColor').value = L.title.barColor; setBarCtl(0,100,0); }
   if(aspectChanged && !restoring) resetTf();
   updateMediaUI(); draw();
@@ -414,9 +416,9 @@ function loadMedia(f){
     }
   });
 }
-function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, rFont:$('rFont').value, tFont:$('tFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked, tb:Object.fromEntries(TB_IDS.map(id=>[id,$(id).value]))}; }
+function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, qdy:$('qdy').value, rFont:$('rFont').value, tFont:$('tFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked, tb:Object.fromEntries(TB_IDS.map(id=>[id,$(id).value]))}; }
 function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').max=150; $('fs').value=f.fs; $('fsV').textContent=f.fs+'%'; $('ty').value=f.ty; $('tyV').textContent=f.ty;
-  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('tFont').value=f.tFont||'serif'; $('shadow').checked=f.shadow; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); setReels(f); if(f.tb) TB_IDS.forEach(id=>{ if(f.tb[id]!=null) $(id).value=f.tb[id]; }); tbOutputs(); }
+  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('tFont').value=f.tFont||'serif'; $('shadow').checked=f.shadow; $('qdy').value=f.qdy??0; $('qdyV').textContent=$('qdy').value; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); setReels(f); if(f.tb) TB_IDS.forEach(id=>{ if(f.tb[id]!=null) $(id).value=f.tb[id]; }); tbOutputs(); }
 function setReels(f){ ['rFont','rc1','rc2','rc3','rHi'].forEach(id=>{ $(id).value=f[id]??R_DEFAULT[id]; }); $('rEq').checked=!!f.rEq; swatches(); }
 function swatches(){ ['rc1','rc2','rc3','rHi'].forEach(id=>{ $(id+'S').style.background=(RPAL[$(id).value]||RPAL['黑'])[0]; }); }
 function setBarCtl(bw,bh,bdy){ $('bw').value=bw; $('bwV').textContent=bw; $('bh').value=bh; $('bhV').textContent=bh+'%'; $('bdy').value=bdy; $('bdyV').textContent=bdy; document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide',!$('bar').checked||L?.title?.style==='reels')); }
@@ -611,7 +613,8 @@ function drawTitle(){
     y+=lhs[i];
   });
   ctx.letterSpacing='0px';
-  if(T.quote){ const q=T.quote; ctx.drawImage(IMG.quote_white, q.x, top+q.dy, q.w, q.h); }
+  // 2026-12-09：雙引號和主標斷開，不跟著標題「上下位置」／字級移動；只看行數（同原本預設位置），另用「引號上下」調整
+  if(T.quote){ const q=T.quote, top0=T.bottom-lines.length*T.size*T.lh; ctx.drawImage(IMG.quote_white, q.x, top0+q.dy+Number($('qdy').value), q.w, q.h); }
 }
 
 // ===== style文字版：小標題＋白字內文，底部漸層加深避免文字被圖吃掉 =====
@@ -715,6 +718,7 @@ $('tFont').addEventListener('change',draw);
 document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{ const [a,c,d,h]=b.dataset.preset.split(','); $('rc1').value=a; $('rc2').value=c; $('rc3').value=d; $('rHi').value=h||'紅'; swatches(); draw(); });
 $('fs').oninput=e=>{ $('fsV').textContent=e.target.value+'%'; draw(); };
 $('ty').oninput=e=>{ $('tyV').textContent=e.target.value; draw(); };
+$('qdy').oninput=e=>{ $('qdyV').textContent=e.target.value; draw(); };
 $('bw').oninput=e=>{ $('bwV').textContent=e.target.value; draw(); };
 $('bh').oninput=e=>{ $('bhV').textContent=e.target.value+'%'; draw(); };
 $('bdy').oninput=e=>{ $('bdyV').textContent=e.target.value; draw(); };
