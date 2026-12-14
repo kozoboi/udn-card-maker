@@ -922,6 +922,8 @@ $('exportAll').onclick=async()=>{
 };
 
 let audioCtx=null, audioDest=null, audioSrc=null;
+// 2026-12-14 修：以前只接了「第一支」影片的聲音，之後換別支影片（或 ZIP 錄第二支）聲音直接出喇叭、沒進錄影 → 成品無聲、勾靜音也照響。改成每支影片各接一次。
+const AUDIO_SRC=new WeakMap();
 let recTrack=null, lastReq=0, onVis=null;
 // 2026-12-09：錄影抽成 recordVideo()，單支下載和「全部下載 ZIP」共用（ZIP 也要包影片）
 $('exportVid').onclick=async()=>{ const r=await recordVideo(false); if(r) download(r.blob, fileBase()+'.'+r.ext); };
@@ -939,7 +941,10 @@ function recordVideo(inZip){ return new Promise(async resolve=>{
   // 聲音走 WebAudio：一路接錄影器（成品有聲），一路接喇叭；勾「錄製時靜音」就只斷喇叭那路
   const quiet=$('vidQuiet').checked;
   try{
-    if(!audioCtx){ audioCtx=new AudioContext(); audioSrc=audioCtx.createMediaElementSource(v); audioDest=audioCtx.createMediaStreamDestination(); audioSrc.connect(audioDest); audioSrc.connect(audioCtx.destination); }
+    if(!audioCtx){ audioCtx=new AudioContext(); audioDest=audioCtx.createMediaStreamDestination(); }
+    audioSrc=AUDIO_SRC.get(v);
+    if(!audioSrc){ audioSrc=audioCtx.createMediaElementSource(v); AUDIO_SRC.set(v,audioSrc); audioSrc.connect(audioCtx.destination); }
+    audioSrc.connect(audioDest);
     if(quiet) try{ audioSrc.disconnect(audioCtx.destination); }catch(e){}
     await audioCtx.resume();
     audioDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
@@ -949,7 +954,7 @@ function recordVideo(inZip){ return new Promise(async resolve=>{
   if(media.cover && mime.includes('mp4')){ coverOn=true; draw(); coverJpg=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9)); coverOn=false; draw(); }
   const rec=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:25_000_000, audioBitsPerSecond:192_000});
   const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  rec.onstop=()=>{ recording=false; recTrack=null; document.removeEventListener('visibilitychange',onVis); if(quiet&&audioSrc) try{ audioSrc.connect(audioCtx.destination); }catch(e){} v.loop=true; v.muted=true; $('mute').textContent='開聲音'; status('');
+  rec.onstop=()=>{ recording=false; recTrack=null; document.removeEventListener('visibilitychange',onVis); if(audioSrc){ try{ audioSrc.disconnect(audioDest); }catch(e){} if(quiet) try{ audioSrc.connect(audioCtx.destination); }catch(e){} } v.loop=true; v.muted=true; $('mute').textContent='開聲音'; status('');
     const ext=mime.includes('mp4')?'mp4':'webm'; let out=new Blob(chunks,{type:mime.split(';')[0]});
     const fin=async()=>{ if(coverJpg){ try{ out=await mp4WithCover(out, coverJpg); }catch(e){ console.warn('cover',e); } } resolve({blob:out, ext}); };
     fin();
