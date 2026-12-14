@@ -212,7 +212,7 @@ html.locked body>*:not(#gate){visibility:hidden}
 羅伯派汀森搶下天價片酬獲青睞</textarea>
     <div class="row"><label>字級</label><input type="range" id="fs" min="70" max="130" value="100"><output id="fsV">100%</output></div>
     <div class="row"><label>上下位置</label><input type="range" id="ty" min="-400" max="200" value="0"><output id="tyV">0</output></div>
-    <div class="row classicCtl"><label>字體</label><select id="tFont"><option value="serif">思源宋體 超粗（預設）</option><option value="mantou">饅頭黑體</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option></select></div>
+    <div class="row classicCtl"><label>字體</label><select id="tFont"><option value="serif">思源宋體 超粗（預設）</option><option value="mantou">饅頭黑體</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option><option value="noto">Noto Sans TC 特粗黑</option></select></div>
     <div class="row classicCtl"><label>第一行色塊</label><input type="checkbox" id="bar"><input type="color" id="barColor" value="#ffd522"><button class="ghost" id="barReset" type="button" style="margin-left:auto;font-size:12px;padding:4px 10px">色塊還原</button></div>
     <div class="row barCtl"><label>色塊寬度</label><input type="range" id="bw" min="-80" max="200" value="0"><output id="bwV">0</output></div>
     <div class="row barCtl"><label>色塊高度</label><input type="range" id="bh" min="30" max="250" value="100"><output id="bhV">100%</output></div>
@@ -220,7 +220,7 @@ html.locked body>*:not(#gate){visibility:hidden}
     <div class="row quoteCtl hide"><label>引號上下</label><input type="range" id="qdy" min="-500" max="300" value="0"><output id="qdyV">0</output></div>
     <div class="row classicCtl"><label>文字陰影</label><input type="checkbox" id="shadow" checked></div>
     <div id="reelsCtl" class="hide">
-      <div class="row"><label>字體</label><select id="rFont"><option value="mantou">饅頭黑體（預設）</option><option value="serif">思源宋體 超粗</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option></select></div>
+      <div class="row"><label>字體</label><select id="rFont"><option value="mantou">饅頭黑體（預設）</option><option value="serif">思源宋體 超粗</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option><option value="noto">Noto Sans TC 特粗黑</option></select></div>
       <div class="row"><label>每行等寬</label><input type="checkbox" id="rEq"><span class="hint" style="margin:0">短的行自動放大到和最長一行一樣寬</span></div>
       <div class="row"><label>快速配色</label><span class="btns"><button class="ghost" type="button" data-preset="橘,黑,紅">橘黑紅</button><button class="ghost" type="button" data-preset="淺藍,米,紅">藍米</button><button class="ghost" type="button" data-preset="紅,黑,橘">紅黑橘</button><button class="ghost" type="button" data-preset="黑字黃框,金黃,黑字黃框,金黃">黑黃</button></span></div>
       <div class="row"><label>第 1 行顏色</label><select id="rc1" class="csel"></select><span class="sw" id="rc1S"></span></div>
@@ -238,12 +238,12 @@ html.locked body>*:not(#gate){visibility:hidden}
     <h2><b></b>標題與內文<em>style文字版</em></h2>
     <input type="text" id="tbTitle" value="亞冠賽的特色，磨練職棒潛力新生代">
     <div class="row"><label>標題顏色</label><input type="color" id="tbColor" value="#c0fc72"><span class="btns"><button class="ghost tbc" type="button" data-c="#c0fc72" style="background:#c0fc72">萊姆</button><button class="ghost tbc" type="button" data-c="#7ed85a" style="background:#7ed85a">綠</button><button class="ghost tbc" type="button" data-c="#ffde59" style="background:#ffde59">黃</button><button class="ghost tbc" type="button" data-c="#f7a8c8" style="background:#f7a8c8">粉</button><button class="ghost tbc" type="button" data-c="#ffffff">白</button></span></div>
-    <div class="row"><label>標題字體</label><select id="tbTFont"><option value="serif">思源宋體 超粗（預設）</option><option value="mantou">饅頭黑體</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option></select></div>
+    <div class="row"><label>標題字體</label><select id="tbTFont"><option value="serif">思源宋體 超粗（預設）</option><option value="mantou">饅頭黑體</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option><option value="noto">Noto Sans TC 特粗黑</option></select></div>
     <div class="row"><label>標題字級</label><input type="range" id="tbTs" min="60" max="160" value="100"><output id="tbTsV">100%</output></div>
     <textarea id="tbBody" style="min-height:150px;margin-top:12px" placeholder="內文：空一行就是分段">亞洲職棒冠軍爭霸賽（亞冠賽）是由日職（NPB）、韓國職棒（KBO）與中華職棒（CPBL）共同發起主辦的跨國職業棒球賽事，自2023年第二屆起加入澳洲職棒（ABL）成為四國對抗賽。亞冠賽每三年舉辦一次。
 
 亞冠賽的核心宗旨是挖掘與磨練各國職棒年輕潛力股，為未來國家隊戰力儲備戰力。</textarea>
-    <div class="row"><label>內文字體</label><select id="tbBFont"><option value="sys">一般黑體（預設）</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option></select></div>
+    <div class="row"><label>內文字體</label><select id="tbBFont"><option value="sys">一般黑體（預設）</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option><option value="notob">Noto Sans TC 粗黑</option></select></div>
     <div class="row"><label>內文字級</label><input type="range" id="tbBs" min="70" max="140" value="100"><output id="tbBsV">100%</output></div>
     <div class="row"><label>整塊上下</label><input type="range" id="tbY" min="-900" max="40" value="0"><output id="tbYV">0</output></div>
     <div class="row"><label>標題與內文距離</label><input type="range" id="tbGap" min="-20" max="300" value="0"><output id="tbGapV">0</output></div>
@@ -329,7 +329,7 @@ const RPAL={'橘':['#E86C12','#fff'],'紅':['#D9201A','#fff'],'黑':['#111111','
   // 2026-12-09 黑黃配色（使用者給的範例）：黑字黃框＋金黃字黑框
   '金黃':['#F2C81E',DARK_EDGE],'黑字黃框':['#111111','#F2C81E']};
 // CP and U-Fo 是日文字型，少數繁中字沒有，缺的字自動用饅頭黑體補
-const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}, line:{fam:'"LINESeed","Mantou"',w:800}, cpufo:{fam:'"CPUFo","Mantou"',w:400}};
+const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}, line:{fam:'"LINESeed","Mantou"',w:800}, cpufo:{fam:'"CPUFo","Mantou"',w:400}, noto:{fam:'"NotoTC","Mantou"',w:900}};
 const TB_IDS=["tbTitle", "tbColor", "tbTFont", "tbTs", "tbBody", "tbBFont", "tbBs", "tbY", "tbGap", "tbDark"];
 function tbOutputs(){ $('tbTsV').textContent=$('tbTs').value+'%'; $('tbBsV').textContent=$('tbBs').value+'%'; $('tbYV').textContent=$('tbY').value; $('tbGapV').textContent=$('tbGap').value; $('tbDarkV').textContent=$('tbDark').value+'%'; }
 const R_DEFAULT={rFont:'mantou', rc1:'橘', rc2:'黑', rc3:'紅', rHi:'紅'};
@@ -618,7 +618,7 @@ function drawTitle(){
 }
 
 // ===== style文字版：小標題＋白字內文，底部漸層加深避免文字被圖吃掉 =====
-const TB_FONT={serif:['"TitleSerif"',900], mantou:['"Mantou"',400], zev:['"ZevHei"',400], line:['"LINESeed","Mantou"',800], cpufo:['"CPUFo","Mantou"',400], sys:['-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif',400]};
+const TB_FONT={serif:['"TitleSerif"',900], mantou:['"Mantou"',400], zev:['"ZevHei"',400], line:['"LINESeed","Mantou"',800], cpufo:['"CPUFo","Mantou"',400], noto:['"NotoTC","Mantou"',900], notob:['"NotoTC","Mantou"',700], sys:['-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif',400]};
 const NO_START=/^[，。、；：！？）」』》〉】…—,.;:!?)\]％%]/;
 function wrapText(text, maxW){ // 中文逐字、英數整個字，標點不放行首
   const out=[];
@@ -1267,6 +1267,6 @@ $('bmLink').addEventListener('click', e=>{ e.preventDefault(); status('不是點
   catch(e){ console.warn(e); status('字體載入失敗，請重新整理'); return; }
   window.fontsReady=true; status(''); draw();
   // 新字體在背景載入，不拖慢開啟速度；載完重畫一次
-  Promise.all([addFont('LINESeed','lineseed-800.woff2',800), addFont('CPUFo','cpufo-400.woff2',400)]).then(draw).catch(e=>console.warn('extra fonts',e));
+  Promise.all([addFont('LINESeed','lineseed-800.woff2',800), addFont('CPUFo','cpufo-400.woff2',400), addFont('NotoTC','notosanstc-900.woff2',900), addFont('NotoTC','notosanstc-700.woff2',700)]).then(draw).catch(e=>console.warn('extra fonts',e));
 })();
 </script>
