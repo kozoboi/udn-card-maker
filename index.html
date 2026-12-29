@@ -184,6 +184,12 @@ html.locked body>*:not(#gate){visibility:hidden}
         <div id="ovRows" class="hide">
           <div class="row"><label>小圖大小</label><input type="range" id="ovSize" min="5" max="200" value="35"><output id="ovSizeV">35%</output></div>
           <div class="row"><label>形狀</label><select id="ovShape" style="flex:1"><option value="none">原圖（去背 PNG 用這個）</option><option value="circle">裁成圓形</option><option value="circleB">圓形＋黑框</option><option value="circleW">圓形＋白框</option></select></div>
+          <div id="ovInRows" class="hide">
+            <div class="row"><label>框內大小</label><input type="range" id="ovIz" min="100" max="400" value="100"><output id="ovIzV">100%</output></div>
+            <div class="row"><label>框內左右</label><input type="range" id="ovIx" min="-100" max="100" value="0"><output id="ovIxV">0</output></div>
+            <div class="row"><label>框內上下</label><input type="range" id="ovIy" min="-100" max="100" value="0"><output id="ovIyV">0</output></div>
+            <div class="row"><label>拖曳框內</label><input type="checkbox" id="ovIn"><span class="hint" style="margin:0;flex:1">拖曳、滾輪只動框內照片</span><button class="ghost" id="ovInReset" type="button">還原</button></div>
+          </div>
           <div class="hint">在預覽圖上直接拖曳小圖就能移動；滑鼠停在小圖上滾輪可縮放。每一頁各自記住。</div>
         </div>
       </div>
@@ -683,14 +689,15 @@ cv.addEventListener('pointerdown',e=>{ if(recording) return;
     if(mzMode==='paint'){ const g={dabs:[],dx:0,dy:0}; mz.push(g); mzAdd(g,p); drag={mz:'paint',g}; }
     else { const g=mzHit(p); if(!g) return; drag={mz:'move',g,sx:p.x,sy:p.y,dx:g.dx,dy:g.dy}; }
     cv.setPointerCapture(e.pointerId); draw(); return; }
-  if(hitOv(e)){ drag={ov:true,x:e.clientX,y:e.clientY,ox:ov.x,oy:ov.y}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); return; } // 先抓小圖
+  if(hitOv(e)){ drag={ov:true,inn:ovInside(),ix:ov.ix||0,iy:ov.iy||0,x:e.clientX,y:e.clientY,ox:ov.x,oy:ov.y}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); return; } // 先抓小圖
   if(!media) { $('file').click(); return; } drag={x:e.clientX,y:e.clientY,ox:tf.ox,oy:tf.oy}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
 cv.addEventListener('pointermove',e=>{ mzRing(e); if(!drag) return; const k=L.W/cv.clientWidth;
   if(drag.mz){ const p=cvPt(e); if(drag.mz==='paint') mzAdd(drag.g,p); else { drag.g.dx=drag.dx+p.x-drag.sx; drag.g.dy=drag.dy+p.y-drag.sy; } draw(); return; }
+  if(drag.ov&&drag.inn){ const d=L.W*ov.size/100; ovSetIn(ov.iz||1, drag.ix+(e.clientX-drag.x)*k/d, drag.iy+(e.clientY-drag.y)*k/d); return; }
   if(drag.ov){ ov.x=Math.max(0,Math.min(L.W,drag.ox+(e.clientX-drag.x)*k)); ov.y=Math.max(0,Math.min(L.H,drag.oy+(e.clientY-drag.y)*k)); draw(); return; }
   tf.ox=drag.ox+(e.clientX-drag.x)*k; tf.oy=drag.oy+(e.clientY-drag.y)*k; clampTf(); draw(); });
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{ if(drag?.mz) snap(); drag=null; cv.classList.remove('drag'); }));
-cv.addEventListener('wheel',e=>{ if(hitOv(e)){ e.preventDefault(); ov.size=Math.max(5,Math.min(200,ov.size*(e.deltaY<0?1.05:1/1.05))); ovUI(); draw(); return; }
+cv.addEventListener('wheel',e=>{ if(hitOv(e)){ e.preventDefault(); if(ovInside()){ ovZoomIn((ov.iz||1)*(e.deltaY<0?1.05:1/1.05)); return; } ov.size=Math.max(5,Math.min(200,ov.size*(e.deltaY<0?1.05:1/1.05))); ovUI(); draw(); return; }
   if(!media) return; e.preventDefault(); setZoom(tf.zoom*(e.deltaY<0?1.05:1/1.05)); },{passive:false});
 function setZoom(z){ const old=tf.zoom; tf.zoom=Math.max(1,Math.min(4,z)); tf.ox*=tf.zoom/old; tf.oy*=tf.zoom/old; clampTf(); $('zoom').value=Math.round(tf.zoom*100); $('zoomV').textContent=Math.round(tf.zoom*100)+'%'; draw(); }
 $('zoom').oninput=e=>setZoom(e.target.value/100);
@@ -774,15 +781,22 @@ function ovRect(){ const w=L.W*ov.size/100, h=ov.shape==='none' ? w*ov.h/ov.w : 
 function drawOv(){
   const r=ovRect(); ctx.save();
   if(ov.shape!=='none'){ // 圓形：以短邊為直徑、置中裁切
-    const d=Math.min(r.w,r.h), cx=ov.x, cy=ov.y, s=Math.max(d/ov.w, d/ov.h);
+    const d=Math.min(r.w,r.h), cx=ov.x, cy=ov.y, s=Math.max(d/ov.w, d/ov.h)*(ov.iz||1), ix=(ov.ix||0)*d, iy=(ov.iy||0)*d; // iz＝框內縮放，ix／iy＝框內位移（直徑的倍數）
     ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,d/2,0,Math.PI*2); ctx.closePath(); ctx.clip();
-    ctx.drawImage(ov.el, cx-ov.w*s/2, cy-ov.h*s/2, ov.w*s, ov.h*s); ctx.restore();
+    ctx.drawImage(ov.el, cx-ov.w*s/2+ix, cy-ov.h*s/2+iy, ov.w*s, ov.h*s); ctx.restore();
     if(ov.shape==='circleB'||ov.shape==='circleW'){ ctx.lineWidth=Math.max(4,d*0.025); ctx.strokeStyle=ov.shape==='circleB'?'#111':'#fff'; ctx.beginPath(); ctx.arc(cx,cy,d/2-ctx.lineWidth/2,0,Math.PI*2); ctx.stroke(); }
   } else ctx.drawImage(ov.el, r.x, r.y, r.w, r.h);
   ctx.restore();
 }
+// 框內照片（2026-12-29）：位移最多到照片邊緣，圓框內不會露空
+function ovMax(){ const m=Math.min(ov.w,ov.h), z=ov.iz||1; return {x:(ov.w/m*z-1)/2, y:(ov.h/m*z-1)/2}; }
+function ovSetIn(z,x,y){ ov.iz=Math.max(1,Math.min(4,z)); const m=ovMax(); ov.ix=Math.max(-m.x,Math.min(m.x,x)); ov.iy=Math.max(-m.y,Math.min(m.y,y)); ovUI(); draw(); }
+function ovZoomIn(z){ const o=ov.iz||1; z=Math.max(1,Math.min(4,z)); ovSetIn(z,(ov.ix||0)*z/o,(ov.iy||0)*z/o); }
+const ovInside=()=>!!ov && ov.shape!=='none' && $('ovIn').checked;
 function ovUI(){ const has=!!ov; $('ovRows').classList.toggle('hide',!has); $('ovDel').classList.toggle('hide',!has); $('ovPick').textContent=has?'換一張小圖':'加一張小圖';
-  if(has){ $('ovSize').value=Math.round(ov.size); $('ovSizeV').textContent=Math.round(ov.size)+'%'; $('ovShape').value=ov.shape; } }
+  if(has){ $('ovSize').value=Math.round(ov.size); $('ovSizeV').textContent=Math.round(ov.size)+'%'; $('ovShape').value=ov.shape;
+    $('ovInRows').classList.toggle('hide',ov.shape==='none'); const m=ovMax(), z=Math.round((ov.iz||1)*100); $('ovIz').value=z; $('ovIzV').textContent=z+'%';
+    [['ovIx',ov.ix||0,m.x],['ovIy',ov.iy||0,m.y]].forEach(([id,v,mx])=>{ const n=mx>0.001?Math.round(v/mx*100):0; $(id).disabled=mx<=0.001; $(id).value=n; $(id+'V').textContent=n; }); } }
 function hitOv(e){ if(!ov) return false; const b=cv.getBoundingClientRect(), k=L.W/b.width, x=(e.clientX-b.left)*k, y=(e.clientY-b.top)*k, r=ovRect();
   if(ov.shape!=='none'){ const d=Math.min(r.w,r.h)/2; return (x-ov.x)**2+(y-ov.y)**2<=d*d; }
   return x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h; }
@@ -794,7 +808,11 @@ $('ovFile').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) r
   i.onerror=()=>{ status('這張圖讀不到，請換一張'); setTimeout(()=>status(''),2500); }; i.src=URL.createObjectURL(f); };
 $('ovDel').onclick=()=>{ ov=null; ovUI(); snap(); draw(); };
 $('ovSize').oninput=e=>{ if(!ov) return; ov.size=Number(e.target.value); $('ovSizeV').textContent=e.target.value+'%'; draw(); };
-$('ovShape').onchange=e=>{ if(!ov) return; ov.shape=e.target.value; draw(); };
+$('ovShape').onchange=e=>{ if(!ov) return; ov.shape=e.target.value; ovUI(); draw(); };
+$('ovIz').oninput=e=>{ if(ov) ovZoomIn(e.target.value/100); };
+$('ovIx').oninput=e=>{ if(ov) ovSetIn(ov.iz||1, e.target.value/100*ovMax().x, ov.iy||0); };
+$('ovIy').oninput=e=>{ if(ov) ovSetIn(ov.iz||1, ov.ix||0, e.target.value/100*ovMax().y); };
+$('ovInReset').onclick=()=>{ if(ov) ovSetIn(1,0,0); };
 
 // ===== 影片封面 =====
 // 把封面圖寫進 MP4：moov 裡加 udta/meta/ilst/covr（iTunes 封面欄位），不重新壓縮。
