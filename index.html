@@ -226,13 +226,16 @@ html.locked body>*:not(#gate){visibility:hidden}
     <div class="row quoteCtl hide"><label>引號上下</label><input type="range" id="qdy" min="-500" max="300" value="0"><output id="qdyV">0</output></div>
     <div class="row classicCtl"><label>文字陰影</label><input type="checkbox" id="shadow" checked></div>
     <div id="reelsCtl" class="hide">
-      <div class="row"><label>字體</label><select id="rFont"><option value="mantou">饅頭黑體（預設）</option><option value="serif">思源宋體／Noto Serif TC 超粗</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option><option value="noto">Noto Sans TC 特粗黑</option><option value="xiaoshi">潮字社杜小石繁</option></select></div>
-      <div class="row"><label>每行等寬</label><input type="checkbox" id="rEq"><span class="hint" style="margin:0">短的行自動放大到和最長一行一樣寬</span></div>
-      <div class="row"><label>快速配色</label><span class="btns"><button class="ghost" type="button" data-preset="橘,黑,紅">橘黑紅</button><button class="ghost" type="button" data-preset="淺藍,米,紅">藍米</button><button class="ghost" type="button" data-preset="紅,黑,橘">紅黑橘</button><button class="ghost" type="button" data-preset="黑字黃框,金黃,黑字黃框,金黃">黑黃</button></span></div>
-      <div class="row"><label>第 1 行顏色</label><select id="rc1" class="csel"></select><span class="sw" id="rc1S"></span></div>
-      <div class="row"><label>第 2 行顏色</label><select id="rc2" class="csel"></select><span class="sw" id="rc2S"></span></div>
-      <div class="row"><label>第 3 行顏色</label><select id="rc3" class="csel"></select><span class="sw" id="rc3S"></span></div>
+      <div class="row"><label>標題款式</label><select id="rSt"><option value="std">立體字（預設）</option><option value="talk">藍框＋白色對話框</option></select></div>
+      <div class="row"><label>字體</label><select id="rFont"><option value="mantou">饅頭黑體（預設）</option><option value="serif">思源宋體／Noto Serif TC 超粗</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option><option value="noto">Noto Sans TC 特粗黑</option><option value="xiaoshi">潮字社杜小石繁</option><option value="notob">Noto Sans TC 粗黑</option></select></div>
+      <div class="row rStd"><label>每行等寬</label><input type="checkbox" id="rEq"><span class="hint" style="margin:0">短的行自動放大到和最長一行一樣寬</span></div>
+      <div class="row rStd"><label>快速配色</label><span class="btns"><button class="ghost" type="button" data-preset="橘,黑,紅">橘黑紅</button><button class="ghost" type="button" data-preset="淺藍,米,紅">藍米</button><button class="ghost" type="button" data-preset="紅,黑,橘">紅黑橘</button><button class="ghost" type="button" data-preset="黑字黃框,金黃,黑字黃框,金黃">黑黃</button></span></div>
+      <div class="row rStd"><label>第 1 行顏色</label><select id="rc1" class="csel"></select><span class="sw" id="rc1S"></span></div>
+      <div class="row rStd"><label>第 2 行顏色</label><select id="rc2" class="csel"></select><span class="sw" id="rc2S"></span></div>
+      <div class="row rStd"><label>第 3 行顏色</label><select id="rc3" class="csel"></select><span class="sw" id="rc3S"></span></div>
+      <div class="row rTalk hide"><label>上框顏色</label><input type="color" id="rBox" value="#3c52a2"><label style="min-width:0;margin-left:14px">上框字色</label><input type="color" id="rBoxT" value="#ebe992"><button class="ghost" id="rBoxReset" type="button" style="margin-left:auto;font-size:12px;padding:4px 10px">還原</button></div>
       <div class="row"><label>重點字顏色</label><select id="rHi" class="csel"></select><span class="sw" id="rHiS"></span></div>
+      <div class="hint rTalk hide">第一行放藍框，第二、三行放白框，框會跟著字數變長變短。</div>
       <div class="hint">最多三行，按 Enter 換行。用星號包住的字會變重點色，例如：見「拳上」統神被打：*他沒救了*</div>
     </div>
   </section>
@@ -339,7 +342,7 @@ const RPAL={'橘':['#E86C12','#fff'],'紅':['#D9201A','#fff'],'黑':['#111111','
   // 2026-12-09 黑黃配色（使用者給的範例）：黑字黃框＋金黃字黑框
   '金黃':['#F2C81E',DARK_EDGE],'黑字黃框':['#111111','#F2C81E']};
 // CP and U-Fo 是日文字型，少數繁中字沒有，缺的字自動用饅頭黑體補
-const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}, line:{fam:'"LINESeed","Mantou"',w:800}, cpufo:{fam:'"CPUFo","Mantou"',w:400}, noto:{fam:'"NotoTC","Mantou"',w:900}, xiaoshi:{fam:'"XiaoShi","Mantou"',w:400}};
+const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}, line:{fam:'"LINESeed","Mantou"',w:800}, cpufo:{fam:'"CPUFo","Mantou"',w:400}, noto:{fam:'"NotoTC","Mantou"',w:900}, xiaoshi:{fam:'"XiaoShi","Mantou"',w:400}, notob:{fam:'"NotoTC","Mantou"',w:700}};
 const TB_IDS=["tbTitle", "tbColor", "tbTFont", "tbTs", "tbBody", "tbBFont", "tbBs", "tbY", "tbGap", "tbDark"];
 // 文字版單獨字詞字級（2026-12-30）：記「第幾個字到第幾個字」＋倍率，改字時跟著移動，所以同一個詞出現兩次也能只調一個
 let tbSz={tbTitle:[],tbBody:[]};
@@ -372,7 +375,7 @@ function tbPick(id){ const el=$(id), v=el.value; let s=el.selectionStart, e=el.s
   tbSz[id].push({s,e,k:130}); tbSz[id].sort((a,b)=>a.s-b.s); tbList(id); draw(); }
 [['tbTPick','tbTitle'],['tbBPick','tbBody']].forEach(([b,id])=>{ $(b).addEventListener('pointerdown',e=>e.preventDefault()); $(b).onclick=()=>tbPick(id); });
 function tbOutputs(){ $('tbTsV').textContent=$('tbTs').value+'%'; $('tbBsV').textContent=$('tbBs').value+'%'; $('tbYV').textContent=$('tbY').value; $('tbGapV').textContent=$('tbGap').value; $('tbDarkV').textContent=$('tbDark').value+'%'; }
-const R_DEFAULT={rFont:'mantou', rc1:'橘', rc2:'黑', rc3:'紅', rHi:'紅'};
+const R_DEFAULT={rFont:'mantou', rc1:'橘', rc2:'黑', rc3:'紅', rHi:'紅', rSt:'std', rBox:'#3c52a2', rBoxT:'#ebe992'};
 
 function loadImg(name, tries=4){ return new Promise((ok,err)=>{ const i=new Image(); i.onload=()=>{IMG[name]=i;ok()};
   i.onerror=()=> tries>1 ? setTimeout(()=>loadImg(name,tries-1).then(ok,err),400) : err(new Error('載入失敗：'+name));
@@ -456,10 +459,11 @@ function loadMedia(f){
     }
   });
 }
-function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, qdy:$('qdy').value, rFont:$('rFont').value, tFont:$('tFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked, tb:Object.fromEntries(TB_IDS.map(id=>[id,$(id).value])), tbSz:JSON.parse(JSON.stringify(tbSz))}; }
+function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, qdy:$('qdy').value, rFont:$('rFont').value, tFont:$('tFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked, rSt:$('rSt').value, rBox:$('rBox').value, rBoxT:$('rBoxT').value, tb:Object.fromEntries(TB_IDS.map(id=>[id,$(id).value])), tbSz:JSON.parse(JSON.stringify(tbSz))}; }
 function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').max=150; $('fs').value=f.fs; $('fsV').textContent=f.fs+'%'; $('ty').value=f.ty; $('tyV').textContent=f.ty;
   $('bar').checked=f.bar; $('barColor').value=f.barColor; $('tFont').value=f.tFont||'serif'; $('shadow').checked=f.shadow; $('qdy').value=f.qdy??0; $('qdyV').textContent=$('qdy').value; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); setReels(f); if(f.tb) TB_IDS.forEach(id=>{ if(f.tb[id]!=null) $(id).value=f.tb[id]; }); tbSz=JSON.parse(JSON.stringify(f.tbSz||{tbTitle:[],tbBody:[]})); ['tbTitle','tbBody'].forEach(id=>{ tbPrev[id]=$(id).value; tbList(id); }); tbOutputs(); }
-function setReels(f){ ['rFont','rc1','rc2','rc3','rHi'].forEach(id=>{ $(id).value=f[id]??R_DEFAULT[id]; }); $('rEq').checked=!!f.rEq; swatches(); }
+function rStUI(){ const t=$('rSt').value==='talk'; document.querySelectorAll('.rStd').forEach(e=>e.classList.toggle('hide',t)); document.querySelectorAll('.rTalk').forEach(e=>e.classList.toggle('hide',!t)); }
+function setReels(f){ ['rFont','rc1','rc2','rc3','rHi','rSt','rBox','rBoxT'].forEach(id=>{ $(id).value=f[id]??R_DEFAULT[id]; }); $('rEq').checked=!!f.rEq; swatches(); rStUI(); }
 function swatches(){ ['rc1','rc2','rc3','rHi'].forEach(id=>{ $(id+'S').style.background=(RPAL[$(id).value]||RPAL['黑'])[0]; }); }
 function setBarCtl(bw,bh,bdy){ $('bw').value=bw; $('bwV').textContent=bw; $('bh').value=bh; $('bhV').textContent=bh+'%'; $('bdy').value=bdy; $('bdyV').textContent=bdy; document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide',!$('bar').checked||L?.title?.style==='reels')); }
 function snap(){ if(pages[cur]) Object.assign(pages[cur], {L, media, tf:{...tf}, form:readForm(), ov, mz}); }
@@ -589,7 +593,52 @@ function draw(){
 function parseSegs(line, base, hi){ const out=[]; let buf='', star=false;
   for(const c of line){ if(c==='*'||c==='＊'){ if(buf) out.push({t:buf,c:star?hi:base}); buf=''; star=!star; } else buf+=c; }
   if(buf) out.push({t:buf,c:star?hi:base}); return out; }
+// 藍框＋白色對話框（2026-12-30 使用者範例：潘慧如）。全部用畫的，框寬跟著字數走；數字量自範例圖（1080×1920）
+function drawTalkTitle(){
+  const raw=$('title').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,3); if(!raw.length) return;
+  const F=RFONT[$('rFont').value]||RFONT.notob, k=$('fs').value/100, hi=(RPAL[$('rHi').value]||RPAL['紅'])[0];
+  const top=parseSegs(raw[0],$('rBoxT').value,hi), low=raw.slice(1).map(l=>parseSegs(l,'#111',hi)).filter(x=>x.length);
+  if(!top.length) return;
+  ctx.letterSpacing='0px'; setFont(100,F.fam,F.w);
+  // 全形引號、括號、驚嘆號收掉多餘空白（同範例）；cut＝[左邊收、右邊收]，單位字身
+  const cut=c=>/[「『（《〈]/.test(c)?[.45,0]:/[」』）》〉]/.test(c)?[0,.45]:/[！？：]/.test(c)?[.2,.2]:/[，。、]/.test(c)?[.12,.28]:[0,0];
+  const glyphs=(t,em)=>(t.match(/[「『（《〈」』）》〉！？：，。、]|[^「『（《〈」』）》〉！？：，。、]+/g)||[]).map(g=>{ const w=ctx.measureText(g).width, [l,q]=w>em*.9&&g.length===1?cut(g):[0,0]; return {g,l:l*em,w:w-(l+q)*em}; });
+  const wOf=sg=>{ let w=0; sg.forEach(x=>glyphs(x.t,100).forEach(o=>w+=o.w)); return w/100; };
+  const w1=wOf(top), w2=low.length?Math.max(...low.map(wOf)):0, MAX=1000; // 兩個框合起來最寬 1000，再長就縮小字
+  const e1=Math.min(72*k,(MAX-20)/(w1+0.7)), e2=w2?Math.min(63*k,(MAX-20)/(w2+2.95)):0, u=e1/72, v=e2/63;
+  const bw=(w1+0.7)*e1, bh=103*u, ind=120*v, ww=w2*e2, LP=72*v; // ind＝白框文字比藍框左緣內縮多少
+  const total=Math.max(bw, w2?ind+ww+55*v:0), x0=L.W/2-total/2, extra=LP*Math.max(0,low.length-1);
+  const gap=w2?52*u+61*v:0, y1=(w2?260-gap/2-extra*0.6:262)+Number($('ty').value), y2=y1+gap;
+  ctx.save(); ctx.transform(1,-0.0889,0,1,0,0.0889*L.W/2); // 往右上斜，但左右邊保持垂直（同範例）
+  const text=(sg,x,y,em)=>{ setFont(em,F.fam,F.w); ctx.textAlign='left'; ctx.textBaseline='middle'; sg.forEach(q=>{ ctx.fillStyle=q.c; glyphs(q.t,em).forEach(o=>{ ctx.fillText(o.g,x-o.l,y); x+=o.w; }); }); };
+  if(w2){
+    let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647, j=a=>(rnd()-.5)*2*a*v; // 固定亂數，影片每一格手繪線都一樣
+    const a=x0+ind, b=a+ww, W=ww, dn=y=>y2+extra+y*v, up=y=>y2+y*v;
+    const TL=[a-22*v,up(-100)], TR=[b+20*v,up(-103)], R1=[b+13*v,up(-36)], R2=[b+42*v,dn(42)], BR=[b+55*v,dn(94)],
+      B3=[a+W*.72,dn(88)], B2=[a+W*.5,dn(64)], B1=[a+W*.25,dn(74)], BL=[a+8*v,dn(92)], L1=[a-34*v,up(-14)];
+    const pts=[TL,TR,R1,R2,BR,B3,B2,B1,BL,L1];
+    const poly=()=>{ ctx.moveTo(...pts[0]); pts.slice(1).forEach(q=>ctx.lineTo(...q)); ctx.closePath(); };
+    ctx.save(); ctx.beginPath(); poly(); ctx.clip();
+    ctx.beginPath(); poly(); // 白底，挖掉幾道細斜線（刷痕），下緣多一點
+    for(let x=a+10*v;x<b+30*v;x+=26*v){ const h=(14+rnd()*30)*v, y=dn(92)-rnd()*42*v-h, w=(1+rnd()*4)*v, xx=x+j(9);
+      ctx.moveTo(xx,y); ctx.lineTo(xx+w*.3,y); ctx.lineTo(xx+h*.8+w,y+h); ctx.lineTo(xx+h*.8,y+h); ctx.closePath(); }
+    ctx.fillStyle='#ebebeb'; ctx.fill('evenodd'); ctx.restore();
+    // 手繪黑邊：每一邊疊幾筆兩頭尖的線，稍微出頭
+    ctx.fillStyle='#111';
+    const pen=(p,q,n)=>{ const dx=q[0]-p[0], dy=q[1]-p[1], len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len;
+      for(let i=0;i<n;i++){ const o=Math.min(24*v,len*.18), s0=rnd()*o/len, s1=1+rnd()*o/len, t=(3.6+rnd()*3.6)*v;
+        const A=[p[0]-dx*s0+j(6),p[1]-dy*s0+j(6)], B=[p[0]+dx*s1+j(6),p[1]+dy*s1+j(6)], c=j(6), M=[(A[0]+B[0])/2+nx*c,(A[1]+B[1])/2+ny*c];
+        ctx.beginPath(); ctx.moveTo(...A); ctx.quadraticCurveTo(M[0]+nx*t,M[1]+ny*t,...B); ctx.quadraticCurveTo(M[0]-nx*t,M[1]-ny*t,...A); ctx.fill(); } };
+    pen(TL,TR,3); pen(TR,R1,4); pen(R1,R2,3); pen(R2,BR,3); pen(BR,B3,3); pen(B3,B2,3); pen(B2,B1,4); pen(B1,BL,3); pen(BL,L1,5); pen(L1,TL,3);
+    low.forEach((sg,i)=>text(sg,a,y2+i*LP,e2));
+  }
+  ctx.fillStyle=$('rBox').value; ctx.fillRect(x0,y1-bh/2,bw,bh);
+  if(w2){ const tx=x0+Math.min(153*u,bw*.45), by=y1+bh/2-1; ctx.beginPath(); ctx.moveTo(tx,by); ctx.lineTo(tx+22*u,by); ctx.lineTo(tx+26*u,by+27*u); ctx.closePath(); ctx.fill(); }
+  text(top,x0+0.35*e1,y1,e1);
+  ctx.restore();
+}
 function drawReelsTitle(){
+  if($('rSt').value==='talk') return drawTalkTitle();
   const T=L.title, F=RFONT[$('rFont').value]||RFONT.mantou;
   const raw=$('title').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,3); if(!raw.length) return;
   const cols=[$('rc1').value,$('rc2').value,$('rc3').value], hi=$('rHi').value;
@@ -761,6 +810,10 @@ TB_IDS.forEach(id=>$(id).addEventListener('input',()=>{ if(id in tbSz) tbShift(i
 document.querySelectorAll('.tbc').forEach(b=>b.onclick=()=>{ $('tbColor').value=b.dataset.c; draw(); });
 $('tFont').addEventListener('change',draw);
 ['rFont','rc1','rc2','rc3','rHi','rEq'].forEach(id=>$(id).addEventListener('change',()=>{ swatches(); draw(); }));
+// 換款式時，字體跟著換成該款式的預設（自己選過別的字體就不動）
+$('rSt').addEventListener('change',()=>{ const t=$('rSt').value==='talk', f=$('rFont'); if(t&&f.value==='mantou') f.value='notob'; else if(!t&&f.value==='notob') f.value='mantou'; rStUI(); draw(); });
+['rBox','rBoxT'].forEach(id=>$(id).addEventListener('input',draw));
+$('rBoxReset').onclick=()=>{ $('rBox').value=R_DEFAULT.rBox; $('rBoxT').value=R_DEFAULT.rBoxT; draw(); };
 document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{ const [a,c,d,h]=b.dataset.preset.split(','); $('rc1').value=a; $('rc2').value=c; $('rc3').value=d; $('rHi').value=h||'紅'; swatches(); draw(); });
 $('fs').oninput=e=>{ $('fsV').textContent=e.target.value+'%'; draw(); };
 $('ty').oninput=e=>{ $('tyV').textContent=e.target.value; draw(); };
