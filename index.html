@@ -246,11 +246,15 @@ html.locked body>*:not(#gate){visibility:hidden}
     <div class="row"><label>標題顏色</label><input type="color" id="tbColor" value="#c0fc72"><span class="btns"><button class="ghost tbc" type="button" data-c="#c0fc72" style="background:#c0fc72">萊姆</button><button class="ghost tbc" type="button" data-c="#7ed85a" style="background:#7ed85a">綠</button><button class="ghost tbc" type="button" data-c="#ffde59" style="background:#ffde59">黃</button><button class="ghost tbc" type="button" data-c="#f7a8c8" style="background:#f7a8c8">粉</button><button class="ghost tbc" type="button" data-c="#ffffff">白</button></span></div>
     <div class="row"><label>標題字體</label><select id="tbTFont"><option value="serif">思源宋體／Noto Serif TC 超粗（預設）</option><option value="mantou">饅頭黑體</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option><option value="noto">Noto Sans TC 特粗黑</option><option value="xiaoshi">潮字社杜小石繁</option></select></div>
     <div class="row"><label>標題字級</label><input type="range" id="tbTs" min="60" max="160" value="100"><output id="tbTsV">100%</output></div>
+    <div class="row"><label>單獨字詞</label><button class="ghost" id="tbTPick" type="button">調整選取的字</button><span class="hint" style="margin:0;flex:1">先在標題欄選取文字</span></div>
+    <div id="tbTList"></div>
     <textarea id="tbBody" style="min-height:150px;margin-top:12px" placeholder="內文：空一行就是分段">亞洲職棒冠軍爭霸賽（亞冠賽）是由日職（NPB）、韓國職棒（KBO）與中華職棒（CPBL）共同發起主辦的跨國職業棒球賽事，自2023年第二屆起加入澳洲職棒（ABL）成為四國對抗賽。亞冠賽每三年舉辦一次。
 
 亞冠賽的核心宗旨是挖掘與磨練各國職棒年輕潛力股，為未來國家隊戰力儲備戰力。</textarea>
     <div class="row"><label>內文字體</label><select id="tbBFont"><option value="sys">一般黑體（預設）</option><option value="zev">宙黑體</option><option value="line">LINE Seed 特粗黑</option><option value="cpufo">CP and U-Fo 綜藝體</option><option value="notob">Noto Sans TC 粗黑</option><option value="xiaoshi">潮字社杜小石繁</option></select></div>
     <div class="row"><label>內文字級</label><input type="range" id="tbBs" min="70" max="140" value="100"><output id="tbBsV">100%</output></div>
+    <div class="row"><label>單獨字詞</label><button class="ghost" id="tbBPick" type="button">調整選取的字</button><span class="hint" style="margin:0;flex:1">先在內文欄選取文字</span></div>
+    <div id="tbBList"></div>
     <div class="row"><label>整塊上下</label><input type="range" id="tbY" min="-900" max="40" value="0"><output id="tbYV">0</output></div>
     <div class="row"><label>標題與內文距離</label><input type="range" id="tbGap" min="-20" max="300" value="0"><output id="tbGapV">0</output></div>
     <div class="row"><label>底部加深</label><input type="range" id="tbDark" min="0" max="100" value="60"><output id="tbDarkV">60%</output></div>
@@ -337,6 +341,36 @@ const RPAL={'橘':['#E86C12','#fff'],'紅':['#D9201A','#fff'],'黑':['#111111','
 // CP and U-Fo 是日文字型，少數繁中字沒有，缺的字自動用饅頭黑體補
 const RFONT={mantou:{fam:'"Mantou"',w:400}, serif:{fam:'"TitleSerif"',w:900}, zev:{fam:'"ZevHei"',w:400}, line:{fam:'"LINESeed","Mantou"',w:800}, cpufo:{fam:'"CPUFo","Mantou"',w:400}, noto:{fam:'"NotoTC","Mantou"',w:900}, xiaoshi:{fam:'"XiaoShi","Mantou"',w:400}};
 const TB_IDS=["tbTitle", "tbColor", "tbTFont", "tbTs", "tbBody", "tbBFont", "tbBs", "tbY", "tbGap", "tbDark"];
+// 文字版單獨字詞字級（2026-12-30）：記「第幾個字到第幾個字」＋倍率，改字時跟著移動，所以同一個詞出現兩次也能只調一個
+let tbSz={tbTitle:[],tbBody:[]};
+const tbPrev={tbTitle:$('tbTitle').value,tbBody:$('tbBody').value};
+function tbShift(id){ // 文字改了，把已設定的範圍跟著移
+  const el=$(id), a=tbPrev[id], b=el.value; if(a===b) return; tbPrev[id]=b;
+  const lim=Math.min(a.length,b.length), caret=document.activeElement===el?el.selectionEnd:0;
+  let q=0; while(q<Math.min(lim,b.length-caret) && a[a.length-1-q]===b[b.length-1-q]) q++;
+  let n=0; while(n<lim-q && a[n]===b[n]) n++;
+  const oe=a.length-q, ne=b.length-q, d=ne-oe;
+  tbSz[id]=tbSz[id].map(({s,e,k})=>{ if(e<=n) return {s,e,k}; if(s>=oe) return {s:s+d,e:e+d,k};
+    return {s:s<=n&&(s<n||e>=oe)?s:ne, e:e>=oe?e+d:n, k}; }).filter(x=>x.e>x.s && b.slice(x.s,x.e).trim());
+  tbList(id);
+}
+function tbList(id){ const box=$(id==='tbTitle'?'tbTList':'tbBList'), v=$(id).value; box.textContent='';
+  tbSz[id].forEach(x=>{ const row=document.createElement('div'); row.className='row';
+    const lb=document.createElement('label'); lb.textContent=v.slice(x.s,x.e); lb.title=lb.textContent; lb.style.cssText='width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    const rg=document.createElement('input'); rg.type='range'; rg.min=50; rg.max=250; rg.value=x.k; rg.setAttribute('aria-label',lb.textContent+' 字級');
+    const o=document.createElement('output'); o.textContent=x.k+'%';
+    const del=document.createElement('button'); del.type='button'; del.className='ghost'; del.textContent='還原'; del.style.cssText='white-space:nowrap;padding:6px 10px;flex:none';
+    rg.oninput=()=>{ x.k=Number(rg.value); o.textContent=x.k+'%'; draw(); };
+    del.onclick=()=>{ tbSz[id]=tbSz[id].filter(y=>y!==x); tbList(id); draw(); };
+    row.append(lb,rg,o,del); box.appendChild(row); }); }
+function tbPick(id){ const el=$(id), v=el.value; let s=el.selectionStart, e=el.selectionEnd;
+  while(s<e && /\s/.test(v[s])) s++; while(e>s && /\s/.test(v[e-1])) e--;
+  if(e<=s){ status('請先在'+(id==='tbTitle'?'標題':'內文')+'欄選取要調整的字'); setTimeout(()=>status(''),2500); return; }
+  if(tbSz[id].some(x=>x.s===s&&x.e===e)) return;
+  // 和之前設定的重疊時，重疊部分以新的為準
+  tbSz[id]=tbSz[id].flatMap(x=>x.e<=s||x.s>=e?[x]:[{s:x.s,e:s,k:x.k},{s:e,e:x.e,k:x.k}].filter(y=>y.e>y.s));
+  tbSz[id].push({s,e,k:130}); tbSz[id].sort((a,b)=>a.s-b.s); tbList(id); draw(); }
+[['tbTPick','tbTitle'],['tbBPick','tbBody']].forEach(([b,id])=>{ $(b).addEventListener('pointerdown',e=>e.preventDefault()); $(b).onclick=()=>tbPick(id); });
 function tbOutputs(){ $('tbTsV').textContent=$('tbTs').value+'%'; $('tbBsV').textContent=$('tbBs').value+'%'; $('tbYV').textContent=$('tbY').value; $('tbGapV').textContent=$('tbGap').value; $('tbDarkV').textContent=$('tbDark').value+'%'; }
 const R_DEFAULT={rFont:'mantou', rc1:'橘', rc2:'黑', rc3:'紅', rHi:'紅'};
 
@@ -422,9 +456,9 @@ function loadMedia(f){
     }
   });
 }
-function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, qdy:$('qdy').value, rFont:$('rFont').value, tFont:$('tFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked, tb:Object.fromEntries(TB_IDS.map(id=>[id,$(id).value]))}; }
+function readForm(){ return {title:$('title').value, sub:$('sub').value, fs:$('fs').value, ty:$('ty').value, bar:$('bar').checked, barColor:$('barColor').value, bw:$('bw').value, bh:$('bh').value, bdy:$('bdy').value, shadow:$('shadow').checked, qdy:$('qdy').value, rFont:$('rFont').value, tFont:$('tFont').value, rc1:$('rc1').value, rc2:$('rc2').value, rc3:$('rc3').value, rHi:$('rHi').value, rEq:$('rEq').checked, tb:Object.fromEntries(TB_IDS.map(id=>[id,$(id).value])), tbSz:JSON.parse(JSON.stringify(tbSz))}; }
 function writeForm(f){ $('title').value=f.title; $('sub').value=f.sub; $('fs').max=150; $('fs').value=f.fs; $('fsV').textContent=f.fs+'%'; $('ty').value=f.ty; $('tyV').textContent=f.ty;
-  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('tFont').value=f.tFont||'serif'; $('shadow').checked=f.shadow; $('qdy').value=f.qdy??0; $('qdyV').textContent=$('qdy').value; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); setReels(f); if(f.tb) TB_IDS.forEach(id=>{ if(f.tb[id]!=null) $(id).value=f.tb[id]; }); tbOutputs(); }
+  $('bar').checked=f.bar; $('barColor').value=f.barColor; $('tFont').value=f.tFont||'serif'; $('shadow').checked=f.shadow; $('qdy').value=f.qdy??0; $('qdyV').textContent=$('qdy').value; setBarCtl(f.bw??0, f.bh??100, f.bdy??0); setReels(f); if(f.tb) TB_IDS.forEach(id=>{ if(f.tb[id]!=null) $(id).value=f.tb[id]; }); tbSz=JSON.parse(JSON.stringify(f.tbSz||{tbTitle:[],tbBody:[]})); ['tbTitle','tbBody'].forEach(id=>{ tbPrev[id]=$(id).value; tbList(id); }); tbOutputs(); }
 function setReels(f){ ['rFont','rc1','rc2','rc3','rHi'].forEach(id=>{ $(id).value=f[id]??R_DEFAULT[id]; }); $('rEq').checked=!!f.rEq; swatches(); }
 function swatches(){ ['rc1','rc2','rc3','rHi'].forEach(id=>{ $(id+'S').style.background=(RPAL[$(id).value]||RPAL['黑'])[0]; }); }
 function setBarCtl(bw,bh,bdy){ $('bw').value=bw; $('bwV').textContent=bw; $('bh').value=bh; $('bhV').textContent=bh+'%'; $('bdy').value=bdy; $('bdyV').textContent=bdy; document.querySelectorAll('.barCtl').forEach(r=>r.classList.toggle('hide',!$('bar').checked||L?.title?.style==='reels')); }
@@ -626,46 +660,51 @@ function drawTitle(){
 // ===== style文字版：小標題＋白字內文，底部漸層加深避免文字被圖吃掉 =====
 const TB_FONT={serif:['"TitleSerif"',900], mantou:['"Mantou"',400], zev:['"ZevHei"',400], line:['"LINESeed","Mantou"',800], cpufo:['"CPUFo","Mantou"',400], noto:['"NotoTC","Mantou"',900], notob:['"NotoTC","Mantou"',700], xiaoshi:['"XiaoShi","Mantou"',400], sys:['-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif',400]};
 const NO_START=/^[，。、；：！？）」』》〉】…—,.;:!?)\]％%]/;
-function wrapText(text, maxW){ // 中文逐字、英數整個字，標點不放行首
-  const out=[];
-  for(const para of text.split('\n')){
-    const toks=para.match(/[A-Za-z0-9@#&'’\-_.\/]+|\s+|./gu)||[];
-    let line='';
-    for(const t of toks){
-      if(!line && /^\s+$/.test(t)) continue;
-      const tryL=line+t;
-      if(ctx.measureText(tryL).width<=maxW || !line || NO_START.test(t)) line=tryL;
-      else { out.push(line.trimEnd()); line=/^\s+$/.test(t)?'':t; }
-    }
-    out.push(line.trimEnd());
+// 一段文字連同每個字的倍率：{t, k[]}
+function richText(id){ const t=$(id).value, k=new Array(t.length).fill(1); tbSz[id].forEach(x=>{ for(let i=x.s;i<x.e;i++) k[i]=x.k/100; }); return {t,k}; }
+const richCut=(r,a,b)=>({t:r.t.slice(a,b),k:r.k.slice(a,b)});
+function richTrim(r){ const a=r.t.length-r.t.trimStart().length, b=r.t.trimEnd().length; return richCut(r,a,Math.max(a,b)); }
+function runsOf(r){ const out=[]; for(let i=0;i<r.t.length;){ let j=i+1; while(j<r.t.length&&r.k[j]===r.k[i]) j++; out.push({t:r.t.slice(i,j),k:r.k[i]}); i=j; } return out; }
+function wrapRich(r, maxW, em, fam, wt){ // 中文逐字、英數整個字，標點不放行首
+  const width=(a,b)=>runsOf(richCut(r,a,b)).reduce((w,u)=>{ setFont(em*u.k,fam,wt); return w+ctx.measureText(u.t).width; },0);
+  const out=[]; let a=0, b=0;
+  const push=()=>{ const c=richCut(r,a,b), n=c.t.trimEnd().length, l=richCut(c,0,n); l.k1=n?Math.max(...l.k):1; out.push(l); };
+  for(const m of r.t.matchAll(/[A-Za-z0-9@#&'’\-_.\/]+|\s+|./gu)){ const t=m[0], s=m.index, e=s+t.length, sp=/^\s+$/.test(t);
+    if(a===b){ if(sp) continue; a=s; b=e; continue; }
+    if(NO_START.test(t) || width(a,e)<=maxW) b=e;
+    else { push(); if(sp) a=b=e; else { a=s; b=e; } }
   }
-  return out;
+  push(); return out;
 }
+function drawRich(l,x,y,em,fam,wt){ runsOf(l).forEach(u=>{ setFont(em*u.k,fam,wt); ctx.fillText(u.t,x,y); x+=ctx.measureText(u.t).width; }); }
 function drawTextBlock(){
   const X=L.text, maxW=X.x1-X.x0;
-  const title=$('tbTitle').value.trim(), body=$('tbBody').value.replace(/\r/g,'').trim();
+  const title=richTrim(richText('tbTitle')), body=richTrim(richText('tbBody'));
   const [tf,tw]=TB_FONT[$('tbTFont').value]||TB_FONT.serif, [bf,bw]=TB_FONT[$('tbBFont').value]||TB_FONT.sys;
   const tEm=X.titleEm*$('tbTs').value/100, bEm=X.bodyEm*$('tbBs').value/100;
   // 先算內文行（空一行＝分段）
   setFont(bEm,bf,bw); ctx.letterSpacing='0px';
-  const paras=body?body.split(/\n\s*\n/):[];
-  const lines=[]; paras.forEach((p,i)=>{ if(i) lines.push(null); wrapText(p.replace(/\n/g,''),maxW).forEach(l=>lines.push(l)); });
-  const bLH=bEm*X.lh, bH=lines.reduce((a,l)=>a+(l===null?bEm*X.para:bLH),0);
-  setFont(tEm,tf,tw); const tLines=title?wrapText(title,maxW):[]; const tLH=tEm*1.3, tH=tLines.length*tLH;
-  const gap=(title&&lines.length)?X.gap+Number($('tbGap').value):0;
+  const lines=[]; let at=0;
+  const addPara=(a,b)=>{ if(lines.length) lines.push(null); const c=richCut(body,a,b), keep=[...Array(c.t.length).keys()].filter(i=>c.t[i]!=='\n');
+    wrapRich({t:keep.map(i=>c.t[i]).join(''),k:keep.map(i=>c.k[i])},maxW,bEm,bf,bw).forEach(l=>lines.push(l)); };
+  if(body.t){ for(const m of body.t.matchAll(/\n\s*\n/g)){ addPara(at,m.index); at=m.index+m[0].length; } addPara(at,body.t.length); }
+  // 每行的行高看那一行最大的字
+  const bLH=bEm*X.lh, bH=lines.reduce((a,l)=>a+(l===null?bEm*X.para:bLH*l.k1),0);
+  const tLines=title.t?wrapRich(title,maxW,tEm,tf,tw):[], tLH=tEm*1.3, tH=tLines.reduce((a,l)=>a+tLH*l.k1,0);
+  const gap=(title.t&&lines.length)?X.gap+Number($('tbGap').value):0;
   const bottom=X.bottom+Number($('tbY').value), top=bottom-bH-gap-tH;
   // 底部加深：從文字上方 260px 開始漸層到底
   const d=$('tbDark').value/100;
-  if(d>0 && (title||lines.length)){ const g0=Math.max(0,top-260), gr=ctx.createLinearGradient(0,g0,0,L.H);
+  if(d>0 && (title.t||lines.length)){ const g0=Math.max(0,top-260), gr=ctx.createLinearGradient(0,g0,0,L.H);
     gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(Math.min(.99,(top-g0)/(L.H-g0)),`rgba(0,0,0,${(d*0.8).toFixed(3)})`); gr.addColorStop(1,`rgba(0,0,0,${d.toFixed(3)})`);
     ctx.fillStyle=gr; ctx.fillRect(0,g0,L.W,L.H-g0); }
   ctx.save(); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
   ctx.shadowColor='rgba(0,0,0,.35)'; ctx.shadowBlur=6; ctx.shadowOffsetY=2;
   let y=top;
   setFont(tEm,tf,tw); ctx.fillStyle=$('tbColor').value;
-  tLines.forEach(l=>{ ctx.fillText(l, X.x0, y+tEm*0.98); y+=tLH; });
+  tLines.forEach(l=>{ drawRich(l,X.x0,y+tEm*0.98*l.k1,tEm,tf,tw); y+=tLH*l.k1; });
   y+=gap; setFont(bEm,bf,bw); ctx.fillStyle='#fff';
-  lines.forEach(l=>{ if(l===null){ y+=bEm*X.para; return; } ctx.fillText(l, X.x0, y+bEm*1.12); y+=bLH; });
+  lines.forEach(l=>{ if(l===null){ y+=bEm*X.para; return; } drawRich(l,X.x0,y+bEm*1.12*l.k1,bEm,bf,bw); y+=bLH*l.k1; });
   ctx.restore();
 }
 function drawSub(){
@@ -718,7 +757,7 @@ document.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
 ['title','sub','bar','barColor','shadow'].forEach(id=>$(id).addEventListener('input',draw));
 document.querySelectorAll('.csel').forEach(sel=>{ Object.keys(RPAL).forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n.includes('框')?n:n+'色'; sel.appendChild(o); }); });
 setReels(R_DEFAULT);
-TB_IDS.forEach(id=>$(id).addEventListener('input',()=>{ tbOutputs(); draw(); }));
+TB_IDS.forEach(id=>$(id).addEventListener('input',()=>{ if(id in tbSz) tbShift(id); tbOutputs(); draw(); }));
 document.querySelectorAll('.tbc').forEach(b=>b.onclick=()=>{ $('tbColor').value=b.dataset.c; draw(); });
 $('tFont').addEventListener('change',draw);
 ['rFont','rc1','rc2','rc3','rHi','rEq'].forEach(id=>$(id).addEventListener('change',()=>{ swatches(); draw(); }));
